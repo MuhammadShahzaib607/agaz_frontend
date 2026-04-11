@@ -1,0 +1,226 @@
+import React, { useState } from 'react';
+import { 
+    StyleSheet, Text, View, TextInput, TouchableOpacity, 
+    KeyboardAvoidingView, Platform, ScrollView, Alert, ActivityIndicator 
+} from 'react-native';
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import axios from 'axios';
+import { BASE_URL } from '../utils/constants';
+import { useRouter } from 'expo-router';
+import { Ionicons } from '@expo/vector-icons'; // Eye icon ke liye
+
+const LoginScreen = () => {
+    const [email, setEmail] = useState('');
+    const [password, setPassword] = useState('');
+    const [confirmPassword, setConfirmPassword] = useState('');
+    const [loading, setLoading] = useState(false);
+    
+    // Eye icon states
+    const [showPassword, setShowPassword] = useState(false);
+    const [showConfirmPassword, setShowConfirmPassword] = useState(false);
+    
+    const router = useRouter();
+
+    const handleLogin = async () => {
+        if (!email || !password || !confirmPassword) {
+            return Alert.alert("Error", "Please fill all fields");
+        }
+        if (password !== confirmPassword) {
+            return Alert.alert("Error", "Passwords do not match");
+        }
+        if (password.length < 8) {
+            return Alert.alert("Error", "Password must be at least 8 characters");
+        }
+
+        setLoading(true);
+        try {
+            const response = await axios.post(`${BASE_URL}/auth/login`, { email, password });
+            
+            if (response.data.success) {
+                const token = response.data.data.token;
+                await AsyncStorage.setItem('userToken', token);
+                router.push("/");
+            }
+        } catch (error) {
+            const msg = error.response?.data?.message || "Something went wrong";
+            Alert.alert("Login Failed", msg);
+        } finally {
+            setLoading(false);
+        }
+    };
+
+    return (
+        <KeyboardAvoidingView 
+            behavior={Platform.OS === "ios" ? "padding" : "height"}
+            style={styles.container}
+        >
+            <ScrollView contentContainerStyle={styles.scrollContainer} showsVerticalScrollIndicator={false}>
+                <View style={styles.headerSection}>
+                    <Text style={styles.heading}>Welcome Back</Text>
+                    <Text style={styles.subHeading}>Discover your dream property today</Text>
+                </View>
+
+                <View style={styles.formSection}>
+                    {/* Email Input */}
+                    <TextInput 
+                        style={styles.input}
+                        placeholder="Email Address"
+                        placeholderTextColor="#a0a0a0"
+                        value={email}
+                        onChangeText={setEmail}
+                        keyboardType="email-address"
+                        autoCapitalize="none"
+                    />
+
+                    {/* Password Input with Eye Icon */}
+                    <View style={styles.passwordContainer}>
+                        <TextInput 
+                            style={styles.passwordInput}
+                            placeholder="Password"
+                            placeholderTextColor="#a0a0a0"
+                            value={password}
+                            onChangeText={setPassword}
+                            secureTextEntry={!showPassword}
+                        />
+                        <TouchableOpacity onPress={() => setShowPassword(!showPassword)}>
+                            <Ionicons 
+                                name={showPassword ? "eye-off" : "eye"} 
+                                size={22} 
+                                color="#2E7D32" 
+                            />
+                        </TouchableOpacity>
+                    </View>
+
+                    {/* Confirm Password Input with Eye Icon */}
+                    <View style={styles.passwordContainer}>
+                        <TextInput 
+                            style={styles.passwordInput}
+                            placeholder="Confirm Password"
+                            placeholderTextColor="#a0a0a0"
+                            value={confirmPassword}
+                            onChangeText={setConfirmPassword}
+                            secureTextEntry={!showConfirmPassword}
+                        />
+                        <TouchableOpacity onPress={() => setShowConfirmPassword(!showConfirmPassword)}>
+                            <Ionicons 
+                                name={showConfirmPassword ? "eye-off" : "eye"} 
+                                size={22} 
+                                color="#2E7D32" 
+                            />
+                        </TouchableOpacity>
+                    </View>
+
+                    <TouchableOpacity 
+                        style={[styles.loginBtn, loading && { opacity: 0.7 }]} 
+                        onPress={handleLogin}
+                        disabled={loading}
+                    >
+                        {loading ? (
+                            <ActivityIndicator color="#fff" />
+                        ) : (
+                            <Text style={styles.loginBtnText}>Login</Text>
+                        )}
+                    </TouchableOpacity>
+
+                    <TouchableOpacity 
+                        onPress={() => router.push('/signup')}
+                        style={styles.signupLink}
+                    >
+                        <Text style={styles.footerText}>
+                            Don't have an account? <Text style={styles.signupText}>Signup</Text>
+                        </Text>
+                    </TouchableOpacity>
+                </View>
+            </ScrollView>
+        </KeyboardAvoidingView>
+    );
+};
+
+const styles = StyleSheet.create({
+    container: {
+        flex: 1,
+        backgroundColor: '#FFFFFF',
+    },
+    scrollContainer: {
+        flexGrow: 1,
+        paddingHorizontal: 25,
+        justifyContent: 'center',
+    },
+    headerSection: {
+        marginBottom: 40,
+    },
+    heading: {
+        fontSize: 32,
+        fontWeight: 'bold',
+        color: '#1B5E20',
+        letterSpacing: 0.5,
+    },
+    subHeading: {
+        fontSize: 16,
+        color: '#666',
+        marginTop: 5,
+    },
+    formSection: {
+        width: '100%',
+    },
+    input: {
+        backgroundColor: '#F1F8E9',
+        height: 55,
+        borderRadius: 12,
+        paddingHorizontal: 15,
+        fontSize: 16,
+        color: '#1B5E20',
+        marginBottom: 15,
+        borderWidth: 1,
+        borderColor: '#C8E6C9',
+    },
+    passwordContainer: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        backgroundColor: '#F1F8E9',
+        height: 55,
+        borderRadius: 12,
+        paddingHorizontal: 15,
+        marginBottom: 15,
+        borderWidth: 1,
+        borderColor: '#C8E6C9',
+    },
+    passwordInput: {
+        flex: 1,
+        fontSize: 16,
+        color: '#1B5E20',
+        height: '100%',
+    },
+    loginBtn: {
+        backgroundColor: '#2E7D32',
+        height: 55,
+        borderRadius: 12,
+        justifyContent: 'center',
+        alignItems: 'center',
+        marginTop: 10,
+        elevation: 4,
+        shadowColor: '#000',
+        shadowOffset: { width: 0, height: 2 },
+        shadowOpacity: 0.2,
+        shadowRadius: 4,
+    },
+    loginBtnText: {
+        color: '#fff',
+        fontSize: 18,
+        fontWeight: 'bold',
+    },
+    signupLink: {
+        marginTop: 25,
+        alignItems: 'center',
+    },
+    footerText: {
+        fontSize: 14,
+        color: '#666',
+    },
+    signupText: {
+        color: '#2E7D32',
+        fontWeight: 'bold',
+    },
+});
+
+export default LoginScreen;
