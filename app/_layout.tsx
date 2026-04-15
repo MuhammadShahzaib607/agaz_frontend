@@ -20,6 +20,12 @@ export default function RootLayout() {
         <Stack.Screen name="(screens)/signup" options={{ headerShown: false }} />
         <Stack.Screen name="(screens)/profile" options={{ headerShown: false }} />
         <Stack.Screen name="(screens)/editProfile" options={{ headerShown: false }} />
+        <Stack.Screen name="(screens)/listProperty" options={{ headerShown: false }} />
+        <Stack.Screen name="(screens)/allProperties" options={{ headerShown: false }} />
+        <Stack.Screen name="(screens)/propertyDetails" options={{ headerShown: false }} />
+        <Stack.Screen name="(screens)/userProperties" options={{ headerShown: false }} />
+        <Stack.Screen name="(screens)/editProperty" options={{ headerShown: false }} />
+        <Stack.Screen name="(screens)/adminProperties" options={{ headerShown: false }} />
         <Stack.Screen name="modal" options={{ presentation: 'modal', title: 'Modal' }} />
       </Stack>
       <StatusBar style="auto" />

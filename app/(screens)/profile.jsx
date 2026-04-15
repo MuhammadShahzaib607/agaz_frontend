@@ -1,14 +1,16 @@
 import React, { useState, useEffect } from 'react';
-import { 
-    StyleSheet, Text, View, ScrollView, ActivityIndicator, 
-    Image, TouchableOpacity, Platform, StatusBar, Dimensions 
+import {
+    StyleSheet, Text, View, ScrollView, ActivityIndicator,
+    Image, TouchableOpacity, Platform, StatusBar, Dimensions
 } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import axios from 'axios';
 import { useRouter } from 'expo-router';
 import { Ionicons, MaterialCommunityIcons, FontAwesome5 } from '@expo/vector-icons';
 import { BASE_URL } from '../utils/constants';
-import { LinearGradient } from 'expo-linear-gradient'; // Install if not present: expo install expo-linear-gradient
+import { LinearGradient } from 'expo-linear-gradient';
+import CaretRight from '@expo/vector-icons/AntDesign';
+
 
 const { width } = Dimensions.get('window');
 
@@ -52,7 +54,7 @@ const ProfileScreen = () => {
     return (
         <View style={styles.mainContainer}>
             <StatusBar barStyle="dark-content" />
-            
+
             {/* Custom Header Navigation */}
             <View style={styles.navBar}>
                 <TouchableOpacity style={styles.navBtn} onPress={() => router.push("/")}>
@@ -65,7 +67,7 @@ const ProfileScreen = () => {
             </View>
 
             <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.scrollPadding}>
-                
+
                 {/* Profile Hero Section */}
                 <View style={styles.heroSection}>
                     <LinearGradient
@@ -109,7 +111,7 @@ const ProfileScreen = () => {
                 {/* Info Sections */}
                 <View style={styles.contentCard}>
                     <Text style={styles.cardHeader}>Personal Details</Text>
-                    
+
                     <DetailRow icon="envelope" label="Email Address" value={user?.email} />
                     <DetailRow icon="phone" label="Contact Number" value={user?.phone} />
                     <DetailRow icon="map-marker-alt" label="Primary Location" value={user?.city ? `${user.city}, ${user.country}` : null} />
@@ -123,8 +125,31 @@ const ProfileScreen = () => {
                     </Text>
                 </View>
 
+                {
+                    user.role === "Buyer" ||
+                    <>
+                    <TouchableOpacity style={styles.contentCard} activeOpacity={0.7} onPress={() => router.push("/userProperties")}>
+                    <Text style={{ alignSelf: "center", color: "#2E7D32", fontWeight: 700, fontSize: 15 }}>View Your Properties <CaretRight name="caret-right" size={15} />
+                    </Text>
+                </TouchableOpacity>
+
+                <TouchableOpacity style={styles.contentCard} activeOpacity={0.7} onPress={() => router.push("/listProperty")}>
+                    <Text style={{ alignSelf: "center", color: "#2E7D32", fontWeight: 700, fontSize: 15 }}>List Your Property <CaretRight name="caret-right" size={15} />
+                    </Text>
+                </TouchableOpacity>
+                    </>
+                }
+
+{
+    user.isAdmin && 
+    <TouchableOpacity style={styles.contentCard} activeOpacity={0.7} onPress={() => router.push("/adminProperties")}>
+                    <Text style={{ alignSelf: "center", color: "#2E7D32", fontWeight: 700, fontSize: 15 }}>View All Properties <CaretRight name="caret-right" size={15} />
+                    </Text>
+                </TouchableOpacity>
+}
+
                 {/* Account Actions */}
-                <TouchableOpacity 
+                <TouchableOpacity
                     style={styles.logoutContainer}
                     onPress={async () => {
                         await AsyncStorage.clear();
@@ -133,8 +158,8 @@ const ProfileScreen = () => {
                 >
                     <LinearGradient
                         colors={['#FF5252', '#D32F2F']}
-                        start={{x: 0, y: 0}}
-                        end={{x: 1, y: 0}}
+                        start={{ x: 0, y: 0 }}
+                        end={{ x: 1, y: 0 }}
                         style={styles.logoutGradient}
                     >
                         <Ionicons name="power" size={20} color="#FFF" />
