@@ -111,7 +111,7 @@ const AllProperties = () => {
                     <ActivityIndicator size="large" color={PRIMARY_COLOR} />
                 </View>
             ) : (
-                <PropertyList data={propertyData} />
+                <PropertyList data={propertyData} setLoading={setLoading} refreshTrigger={refreshTrigger} setRefreshTrigger={setRefreshTrigger} />
             )}
 
             {/* Bottom Safe Overlay */}

@@ -12,7 +12,8 @@ const index = () => {
     <TouchableOpacity onPress={()=> router.push("/signup")}><Text>Signup</Text></TouchableOpacity>
     <TouchableOpacity onPress={()=> router.push("/profile")}><Text>Profile</Text></TouchableOpacity>
     <TouchableOpacity onPress={()=> router.push("/listProperty")}><Text>Create Property</Text></TouchableOpacity>
-    {/* <TouchableOpacity onPress={()=> router.push("/allProperties")}><Text>All Properties</Text></TouchableOpacity> */}
+    <TouchableOpacity onPress={()=> router.push("/allProperties")}><Text>All Properties</Text></TouchableOpacity>
+    <TouchableOpacity onPress={()=> router.push("/savedProperties")}><Text>Saved Properties</Text></TouchableOpacity>
  </View>
   )
 }
