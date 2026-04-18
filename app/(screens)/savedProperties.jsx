@@ -215,7 +215,7 @@ const styles = StyleSheet.create({
 
     cardContent: { flex: 1, marginLeft: 15, height: 130, justifyContent: 'space-between', paddingVertical: 5 },
     priceHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start' },
-    priceText: { fontSize: 16, fontWeight: '900', color: PRIMARY_GREEN },
+    priceText: { fontSize: 15, fontWeight: '900', color: PRIMARY_GREEN },
     trashBtn: { padding: 5 },
     
     titleText: { fontSize: 16, fontWeight: '700', color: '#333', marginTop: -5 },

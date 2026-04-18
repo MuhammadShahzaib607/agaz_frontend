@@ -125,14 +125,13 @@ const ProfileScreen = () => {
                     </Text>
                 </View>
 
-                {
-                    user.role === "Buyer" ||
-                    <>
-                    <TouchableOpacity style={styles.contentCard} activeOpacity={0.7} onPress={() => router.push("/savedProperties")}>
+<TouchableOpacity style={styles.contentCard} activeOpacity={0.7} onPress={() => router.push("/savedProperties")}>
                     <Text style={{ alignSelf: "center", color: "#2E7D32", fontWeight: 700, fontSize: 15 }}>Saved Properties <CaretRight name="caret-right" size={15} />
                     </Text>
                 </TouchableOpacity>
-
+                {
+                    user.role === "Buyer" ||
+                    <>
                     <TouchableOpacity style={styles.contentCard} activeOpacity={0.7} onPress={() => router.push("/userProperties")}>
                     <Text style={{ alignSelf: "center", color: "#2E7D32", fontWeight: 700, fontSize: 15 }}>View Your Listenings <CaretRight name="caret-right" size={15} />
                     </Text>
