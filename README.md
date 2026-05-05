@@ -1,50 +1,35 @@
-# Welcome to your Expo app 👋
+# Real Estate App Frontend
 
-This is an [Expo](https://expo.dev) project created with [`create-expo-app`](https://www.npmjs.com/package/create-expo-app).
+A high-performance, cross-platform mobile application built with Expo for a seamless property buying and selling experience.
 
-## Get started
+## Description
 
-1. Install dependencies
+This is the frontend of a comprehensive real estate solution. It provides a smooth and native feel on both Android and iOS, allowing users to browse listings, filter through thousands of properties, and manage their personal profiles. The app focuses on speed, modern UI transitions, and an intuitive user journey.
 
-   ```bash
-   npm install
-   ```
+## Tech Stack
 
-2. Start the app
+* **Framework:** Expo (React Native)
+* **Navigation:** Expo Router (File-based routing)
+* **Animations:** React Native Reanimated & Expo Haptics
+* **Storage:** Async Storage (for local session persistence)
+* **Icons & UI:** Expo Vector Icons & Linear Gradient
+* **Data Fetching:** Axios
 
-   ```bash
-   npx expo start
-   ```
+## Core Features
 
-In the output, you'll find options to open the app in a
+* **Advanced Property Browsing:** A clean, image-heavy interface for exploring properties with fast loading powered by `expo-image`.
+* **Personalized Dashboard:** A customized area for users to track their own listings and view their "Saved" or favorite properties.
+* **Smart Filtering:** A multi-step search and filter system using `react-native-picker` and custom input components.
+* **Interactive UI:** Smooth transitions and gesture-based interactions using `react-native-gesture-handler` and `reanimated`.
+* **Media Integration:** Built-in support for users to pick and upload property photos directly from their gallery.
+* **Native Feedback:** Haptic feedback on interactions to provide a premium, tactile mobile experience.
 
-- [development build](https://docs.expo.dev/develop/development-builds/introduction/)
-- [Android emulator](https://docs.expo.dev/workflow/android-studio-emulator/)
-- [iOS simulator](https://docs.expo.dev/workflow/ios-simulator/)
-- [Expo Go](https://expo.dev/go), a limited sandbox for trying out app development with Expo
+> [!WARNING]  
+> **Proprietary Code:** This repository contains a private project developed for a specific company. Copying, distributing, or using this code for personal or commercial purposes is strictly prohibited. Access is provided for portfolio review and evaluation only.
 
-You can start developing by editing the files inside the **app** directory. This project uses [file-based routing](https://docs.expo.dev/router/introduction).
+## Architecture and Data Flow
 
-## Get a fresh project
-
-When you're ready, run:
-
-```bash
-npm run reset-project
-```
-
-This command will move the starter code to the **app-example** directory and create a blank **app** directory where you can start developing.
-
-## Learn more
-
-To learn more about developing your project with Expo, look at the following resources:
-
-- [Expo documentation](https://docs.expo.dev/): Learn fundamentals, or go into advanced topics with our [guides](https://docs.expo.dev/guides).
-- [Learn Expo tutorial](https://docs.expo.dev/tutorial/introduction/): Follow a step-by-step tutorial where you'll create a project that runs on Android, iOS, and the web.
-
-## Join the community
-
-Join our community of developers creating universal apps.
-
-- [Expo on GitHub](https://github.com/expo/expo): View our open source platform and contribute.
-- [Discord community](https://chat.expo.dev): Chat with Expo users and ask questions.
+* **Routing:** Uses `expo-router` for clean, file-based navigation, making the app structure easy to maintain and scale.
+* **Global State & Persistence:** User sessions and tokens are managed via `AsyncStorage` to ensure the user stays logged in across app restarts.
+* **API Integration:** Centralized Axios configuration to handle requests to the backend, including automatic injection of JWT tokens for protected routes.
+* **Optimized Rendering:** Uses `react-native-screens` and `safe-area-context` to ensure the UI looks perfect and performs natively on all screen sizes and notch designs.
