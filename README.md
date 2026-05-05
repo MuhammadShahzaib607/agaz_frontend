@@ -1,4 +1,4 @@
-# Real Estate App Frontend
+# AGAZ (Apna Ghar Apni Zameen) - Mobile App
 
 A high-performance, cross-platform mobile application built with Expo for a seamless property buying and selling experience.
 
