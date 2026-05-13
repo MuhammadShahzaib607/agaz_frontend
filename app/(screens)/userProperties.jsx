@@ -178,7 +178,7 @@ const UserProperties = () => {
                     </TouchableOpacity>
                 </View>
             </View>
-        );
+        );  
     };
 
     return (

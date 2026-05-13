@@ -195,23 +195,23 @@ const ListProperty = ({ navigation }) => {
 
                 <View style={styles.section}>
                     <Text style={styles.sectionHeading}>Basic Details</Text>
-                    <TextInput placeholder="Property Title" style={styles.input} onChangeText={(v) => setFormData({...formData, title: v})} />
-                    <TextInput placeholder="Description" multiline numberOfLines={4} style={[styles.input, {height: 80, textAlignVertical: 'top'}]} onChangeText={(v) => setFormData({...formData, desc: v})} />
+                    <TextInput placeholder="Property Title" placeholderTextColor="gray" style={styles.input} onChangeText={(v) => setFormData({...formData, title: v})} />
+                    <TextInput placeholder="Description" placeholderTextColor="gray" multiline numberOfLines={4} style={[styles.input, {height: 80, textAlignVertical: 'top'}]} onChangeText={(v) => setFormData({...formData, desc: v})} />
                     <View style={styles.row}>
-                        <TextInput placeholder="Price (PKR)" keyboardType="numeric" style={[styles.input, {flex: 1}]} onChangeText={(v) => setFormData({...formData, price: v})} />
-                        <TextInput placeholder="Phone No" keyboardType="phone-pad" style={[styles.input, {flex: 1, marginLeft: 10}]} onChangeText={(v) => setFormData({...formData, phone: v})} />
+                        <TextInput placeholder="Price (PKR)" placeholderTextColor="gray" keyboardType="numeric" style={[styles.input, {flex: 1}]} onChangeText={(v) => setFormData({...formData, price: v})} />
+                        <TextInput placeholder="Phone No" placeholderTextColor="gray" keyboardType="phone-pad" style={[styles.input, {flex: 1, marginLeft: 10}]} onChangeText={(v) => setFormData({...formData, phone: v})} />
                     </View>
                 </View>
 
                 <View style={styles.section}>
                     <Text style={styles.sectionHeading}>Specifications</Text>
                     <View style={styles.row}>
-                        <TextInput placeholder="Bedrooms" keyboardType="numeric" style={[styles.input, {flex: 1}]} onChangeText={(v) => setFormData({...formData, bedrooms: v})} />
-                        <TextInput placeholder="Bathrooms" keyboardType="numeric" style={[styles.input, {flex: 1, marginLeft: 10}]} onChangeText={(v) => setFormData({...formData, bathrooms: v})} />
+                        <TextInput placeholder="Bedrooms" placeholderTextColor="gray" keyboardType="numeric" style={[styles.input, {flex: 1}]} onChangeText={(v) => setFormData({...formData, bedrooms: v})} />
+                        <TextInput placeholder="Bathrooms" placeholderTextColor="gray" keyboardType="numeric" style={[styles.input, {flex: 1, marginLeft: 10}]} onChangeText={(v) => setFormData({...formData, bathrooms: v})} />
                     </View>
                     <View style={styles.row}>
-                        <TextInput placeholder="Area Size" keyboardType="numeric" style={[styles.input, {flex: 1}]} onChangeText={(v) => setFormData({...formData, areaSize: v})} />
-                        <TextInput placeholder="Parking" keyboardType="numeric" style={[styles.input, {flex: 1, marginLeft: 10}]} onChangeText={(v) => setFormData({...formData, parking: v})} />
+                        <TextInput placeholder="Area Size" placeholderTextColor="gray" keyboardType="numeric" style={[styles.input, {flex: 1}]} onChangeText={(v) => setFormData({...formData, areaSize: v})} />
+                        <TextInput placeholder="Parking" placeholderTextColor="gray" keyboardType="numeric" style={[styles.input, {flex: 1, marginLeft: 10}]} onChangeText={(v) => setFormData({...formData, parking: v})} />
                     </View>
                 </View>
 
@@ -229,12 +229,12 @@ const ListProperty = ({ navigation }) => {
 
                 <View style={styles.section}>
                     <Text style={styles.sectionHeading}>Location</Text>
-                    <TextInput placeholder="Full Address" style={styles.input} onChangeText={(v) => setFormData({...formData, address: v})} />
+                    <TextInput placeholder="Full Address" placeholderTextColor="gray" style={styles.input} onChangeText={(v) => setFormData({...formData, address: v})} />
                     <View style={styles.row}>
-                        <TextInput placeholder="City" style={[styles.input, {flex: 1}]} onChangeText={(v) => setFormData({...formData, city: v})} />
-                        <TextInput placeholder="State" style={[styles.input, {flex: 1, marginLeft: 10}]} onChangeText={(v) => setFormData({...formData, state: v})} />
+                        <TextInput placeholder="City" placeholderTextColor="gray" style={[styles.input, {flex: 1}]} onChangeText={(v) => setFormData({...formData, city: v})} />
+                        <TextInput placeholder="State" placeholderTextColor="gray" style={[styles.input, {flex: 1, marginLeft: 10}]} onChangeText={(v) => setFormData({...formData, state: v})} />
                     </View>
-                    <TextInput placeholder="Country" value={formData.country} style={styles.input} onChangeText={(v) => setFormData({...formData, country: v})} />
+                    <TextInput placeholder="Country" placeholderTextColor="gray" value={formData.country} style={styles.input} onChangeText={(v) => setFormData({...formData, country: v})} />
                 </View>
 
                 <Text style={styles.sectionHeading}>Amenities & Features</Text>

@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { 
     StyleSheet, Text, View, TextInput, TouchableOpacity, 
     KeyboardAvoidingView, Platform, ScrollView, Alert, ActivityIndicator 
@@ -7,6 +7,7 @@ import { useRouter } from 'expo-router';
 import axios from 'axios';
 import { Ionicons } from '@expo/vector-icons'; 
 import { BASE_URL } from '../utils/constants';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 
 const SignupScreen = () => {
     const router = useRouter();
@@ -21,6 +22,15 @@ const SignupScreen = () => {
     const [loading, setLoading] = useState(false);
     const [showPassword, setShowPassword] = useState(false);
     const [showConfirmPassword, setShowConfirmPassword] = useState(false);
+
+    const checkToken = async ()=> {
+        const token = await AsyncStorage.getItem('userToken');
+      if (token) { router.replace('/'); return; }
+    }
+
+    useEffect(()=> {
+        checkToken()
+    }, [])
 
     const handleSignup = async () => {
         const { username, email, password, confirmPassword } = formData;

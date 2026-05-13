@@ -83,6 +83,7 @@ const SearchSection = ({ savedSearch, refreshTrigger, setRefreshTrigger }) => {
                 <TextInput 
                     style={styles.input}
                     placeholder="Search area, society, city..."
+                    placeholderTextColor="gray"
                     value={searchText}
                     onChangeText={setSearchText}
                     onFocus={() => setIsFocused(true)}

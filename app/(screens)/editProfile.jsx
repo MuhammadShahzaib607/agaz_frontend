@@ -241,6 +241,7 @@ const EditProfileScreen = () => {
                         <View style={{zIndex: 1000}}>
                             <InputField 
                                 label="City" 
+                                placeholderTextColor="gray"
                                 value={formData.city} 
                                 onChangeText={(t) => {
                                     setFormData({...formData, city: t});
@@ -254,6 +255,7 @@ const EditProfileScreen = () => {
                         <Text style={styles.label}>Description</Text>
                         <TextInput 
                             style={[styles.input, styles.textArea]} 
+                            placeholderTextColor="gray"
                             multiline value={formData.description} 
                             onChangeText={(t) => setFormData({...formData, description: t})}
                             placeholder="Tell us about yourself..."
@@ -275,7 +277,7 @@ const InputField = ({ label, value, onChangeText, icon, keyboardType = 'default'
         <Text style={styles.label}>{label}</Text>
         <View style={styles.inputWrapper}>
             <MaterialCommunityIcons name={icon} size={20} color="#2E7D32" style={styles.inputIcon} />
-            <TextInput style={styles.input} value={value} onChangeText={onChangeText} keyboardType={keyboardType} />
+            <TextInput style={styles.input} value={value} placeholder={label} placeholderTextColor="gray" onChangeText={onChangeText} keyboardType={keyboardType} />
         </View>
     </View>
 );

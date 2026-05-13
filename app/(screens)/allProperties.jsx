@@ -137,12 +137,14 @@ const AllProperties = () => {
                         <View style={styles.inputRow}>
                             <TextInput 
                                 placeholder="City (e.g. Karachi)" 
+                                placeholderTextColor="gray"
                                 style={styles.input} 
                                 value={filters.city}
                                 onChangeText={(v) => updateFilter('city', v)}
                             />
                             <TextInput 
                                 placeholder="Country" 
+                                placeholderTextColor="gray"
                                 style={styles.input} 
                                 value={filters.country}
                                 onChangeText={(v) => updateFilter('country', v)}
@@ -152,12 +154,12 @@ const AllProperties = () => {
                         {/* Price & Area Section */}
                         <SectionTitle title="Budget & Size" />
                         <View style={styles.inputRow}>
-                            <TextInput placeholder="Min Price" keyboardType="numeric" style={styles.input} onChangeText={(v)=>updateFilter('minPrice', v)} />
-                            <TextInput placeholder="Max Price" keyboardType="numeric" style={styles.input} onChangeText={(v)=>updateFilter('maxPrice', v)} />
+                            <TextInput placeholder="Min Price" placeholderTextColor="gray" keyboardType="numeric" style={styles.input} onChangeText={(v)=>updateFilter('minPrice', v)} />
+                            <TextInput placeholder="Max Price" placeholderTextColor="gray" keyboardType="numeric" style={styles.input} onChangeText={(v)=>updateFilter('maxPrice', v)} />
                         </View>
                         <View style={styles.inputRow}>
-                            <TextInput placeholder="Min Area" keyboardType="numeric" style={styles.input} onChangeText={(v)=>updateFilter('minArea', v)} />
-                            <TextInput placeholder="Max Area" keyboardType="numeric" style={styles.input} onChangeText={(v)=>updateFilter('maxArea', v)} />
+                            <TextInput placeholder="Min Area" placeholderTextColor="gray" keyboardType="numeric" style={styles.input} onChangeText={(v)=>updateFilter('minArea', v)} />
+                            <TextInput placeholder="Max Area" placeholderTextColor="gray" keyboardType="numeric" style={styles.input} onChangeText={(v)=>updateFilter('maxArea', v)} />
                         </View>
 
                         {/* Purpose & Type */}
@@ -171,8 +173,8 @@ const AllProperties = () => {
                         {/* Rooms */}
                         <SectionTitle title="Rooms" />
                         <View style={styles.inputRow}>
-                            <TextInput placeholder="Bedrooms" keyboardType="numeric" style={styles.input} value={filters.bedrooms.toString()} onChangeText={(v)=>updateFilter('bedrooms', v)} />
-                            <TextInput placeholder="Bathrooms" keyboardType="numeric" style={styles.input} value={filters.bathrooms.toString()} onChangeText={(v)=>updateFilter('bathrooms', v)} />
+                            <TextInput placeholder="Bedrooms" placeholderTextColor="gray" keyboardType="numeric" style={styles.input} value={filters.bedrooms.toString()} onChangeText={(v)=>updateFilter('bedrooms', v)} />
+                            <TextInput placeholder="Bathrooms" placeholderTextColor="gray" keyboardType="numeric" style={styles.input} value={filters.bathrooms.toString()} onChangeText={(v)=>updateFilter('bathrooms', v)} />
                         </View>
 
                         {/* Utilities & Features (API multi-checkbox logic) */}
@@ -248,13 +250,13 @@ const styles = StyleSheet.create({
         opacity: 0.9,
     },
     // Modal Styles
-    modalContainer: { flex: 1, backgroundColor: BG_COLOR },
+    modalContainer: { flex: 1, backgroundColor: BG_COLOR, paddingTop: StatusBar.currentHeight },
     modalHeader: { 
         flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', 
         paddingHorizontal: 20, paddingBottom: 15, paddingTop: 20 
     },
     resetText: { color: 'red', fontWeight: 'bold' },
-    filterScroll: { paddingHorizontal: 20 },
+    filterScroll: { paddingHorizontal: 20, paddingBottom: 10  },
     sectionTitle: { fontSize: 14, fontWeight: '700', color: '#666', marginTop: 20, marginBottom: 12, textTransform: 'uppercase' },
     inputRow: { flexDirection: 'row', gap: 12, marginBottom: 10 },
     input: { 
@@ -271,7 +273,8 @@ const styles = StyleSheet.create({
     activeChipText: { color: '#FFF', fontWeight: 'bold' },
     applyBtn: { 
         backgroundColor: PRIMARY_COLOR, margin: 20, padding: 18, 
-        borderRadius: 15, alignItems: 'center', elevation: 5 
+        borderRadius: 15, alignItems: 'center', elevation: 5,
+        marginBottom: 45
     },
     applyBtnText: { color: '#FFF', fontWeight: 'bold', fontSize: 16, letterSpacing: 1 }
 });

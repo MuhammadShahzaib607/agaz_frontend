@@ -135,10 +135,12 @@ const editProperty = () => {
                 <SectionHeader title="Basic Information" icon="information-outline" />
                 <TextInput 
                     style={styles.input} placeholder="Property Title" 
+                    placeholderTextColor="gray"
                     value={formData.title} onChangeText={(v) => handleInputChange('title', v)} 
                 />
                 <TextInput 
                     style={[styles.input, styles.textArea]} placeholder="Description" 
+                    placeholderTextColor="gray"
                     multiline numberOfLines={4} value={formData.desc} 
                     onChangeText={(v) => handleInputChange('desc', v)} 
                 />
@@ -146,11 +148,13 @@ const editProperty = () => {
                 <View style={styles.row}>
                     <TextInput 
                         style={[styles.input, { flex: 1 }]} placeholder="Price (Rs)" 
+                        placeholderTextColor="gray"
                         keyboardType="numeric" value={formData.price} 
                         onChangeText={(v) => handleInputChange('price', v)} 
                     />
                     <TextInput 
                         style={[styles.input, { flex: 1, marginLeft: 10 }]} placeholder="Phone Number" 
+                        placeholderTextColor="gray"
                         keyboardType="phone-pad" value={formData.phone} 
                         onChangeText={(v) => handleInputChange('phone', v)} 
                     />
@@ -159,16 +163,16 @@ const editProperty = () => {
                 {/* Location */}
                 <SectionHeader title="Location Details" icon="map-marker-outline" />
                 <TextInput 
-                    style={styles.input} placeholder="Complete Address" 
+                    style={styles.input} placeholder="Complete Address" placeholderTextColor="gray"
                     value={formData.address} onChangeText={(v) => handleInputChange('address', v)} 
                 />
                 <View style={styles.row}>
                     <TextInput 
-                        style={[styles.input, { flex: 1 }]} placeholder="City" 
+                        style={[styles.input, { flex: 1 }]} placeholder="City" placeholderTextColor="gray"
                         value={formData.city} onChangeText={(v) => handleInputChange('city', v)} 
                     />
                     <TextInput 
-                        style={[styles.input, { flex: 1, marginLeft: 10 }]} placeholder="State" 
+                        style={[styles.input, { flex: 1, marginLeft: 10 }]} placeholder="State" placeholderTextColor="gray"
                         value={formData.state} onChangeText={(v) => handleInputChange('state', v)} 
                     />
                 </View>

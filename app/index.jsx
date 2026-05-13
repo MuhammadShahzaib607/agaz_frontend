@@ -50,18 +50,17 @@ const Index = () => {
     );
   }
 
+  if (!user) {
+    return (
+      <View style={styles.center}>
+        <ActivityIndicator size="large" color="#1B5E20" />
+      </View>
+    ); 
+  }
+
   return (
     <>
-    <View style={{padding: 60}}>
-                    <Text>Home Page</Text>
-                    <TouchableOpacity onPress={() => router.push("/login")}><Text>Login</Text></TouchableOpacity>
-                    <TouchableOpacity onPress={() => router.push("/signup")}><Text>Signup</Text></TouchableOpacity>
-                    <TouchableOpacity onPress={() => router.push("/profile")}><Text>Profile</Text></TouchableOpacity>
-                    <TouchableOpacity onPress={() => router.push("/listProperty")}><Text>Create Property</Text></TouchableOpacity>
-                    <TouchableOpacity onPress={() => router.push("/allProperties")}><Text>All Properties</Text></TouchableOpacity>
-                    <TouchableOpacity onPress={() => router.push("/savedProperties")}><Text>Saved Properties</Text></TouchableOpacity>
-                </View>
-    {/* <SafeAreaView style={styles.safeArea}>
+    <SafeAreaView style={styles.safeArea}>
       <View style={styles.topOverlay} />
 
       <ScrollView
@@ -77,7 +76,7 @@ const Index = () => {
         <HowItWorks />
         <Footer />
       </ScrollView>
-    </SafeAreaView> */}
+    </SafeAreaView>
     </>
   );
 };

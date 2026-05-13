@@ -1,25 +1,42 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { 
     StyleSheet, Text, View, TextInput, TouchableOpacity, 
-    KeyboardAvoidingView, Platform, ScrollView, Alert, ActivityIndicator 
+    KeyboardAvoidingView, Platform, ScrollView, Alert, ActivityIndicator,
+    Image // Logo ke liye
 } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import axios from 'axios';
 import { BASE_URL } from '../utils/constants';
 import { useRouter } from 'expo-router';
-import { Ionicons } from '@expo/vector-icons'; // Eye icon ke liye
+import { Ionicons, FontAwesome } from '@expo/vector-icons'; 
+// Google Sign-in Import
+import { GoogleSignin, statusCodes } from '@react-native-google-signin/google-signin';
 
 const LoginScreen = () => {
     const [email, setEmail] = useState('');
     const [password, setPassword] = useState('');
     const [confirmPassword, setConfirmPassword] = useState('');
     const [loading, setLoading] = useState(false);
+    const [googleLoading, setGoogleLoading] = useState(false); // Google ke liye alag loader
     
-    // Eye icon states
     const [showPassword, setShowPassword] = useState(false);
     const [showConfirmPassword, setShowConfirmPassword] = useState(false);
     
     const router = useRouter();
+
+    // Google Sign-in Configuration
+    useEffect(() => {
+        GoogleSignin.configure({
+            webClientId: '731604709070-l0rl36pfdte4uh37qrhq1ai60id7v89r.apps.googleusercontent.com',
+            offlineAccess: true,
+        });
+        checkToken();
+    }, []);
+
+    const checkToken = async () => {
+        const token = await AsyncStorage.getItem('userToken');
+        if (token) { router.replace('/'); return; }
+    }
 
     const handleLogin = async () => {
         if (!email || !password || !confirmPassword) {
@@ -49,6 +66,36 @@ const LoginScreen = () => {
         }
     };
 
+    // --- Google Login Logic ---
+    const handleGoogleLogin = async () => {
+        try {
+            setGoogleLoading(true);
+            await GoogleSignin.hasPlayServices();
+            const userInfo = await GoogleSignin.signIn();
+            
+            // Backend API Call
+            const response = await axios.post(`${BASE_URL}/auth/continue-with-google`, {
+                email: userInfo.data.user.email,
+                username: userInfo.data.user.name,
+                googleId: userInfo.data.user.id
+            });
+
+            if (response.data.success) {
+                const token = response.data.data.token;
+                await AsyncStorage.setItem('userToken', token);
+                router.replace("/");
+            }
+        } catch (error) {
+            if (error.code === statusCodes.SIGN_IN_CANCELLED) {
+                console.log("User cancelled login");
+            } else {
+                Alert.alert("Google Login Error", error.message);
+            }
+        } finally {
+            setGoogleLoading(false);
+        }
+    };
+
     return (
         <KeyboardAvoidingView 
             behavior={Platform.OS === "ios" ? "padding" : "height"}
@@ -61,7 +108,6 @@ const LoginScreen = () => {
                 </View>
 
                 <View style={styles.formSection}>
-                    {/* Email Input */}
                     <TextInput 
                         style={styles.input}
                         placeholder="Email Address"
@@ -72,7 +118,6 @@ const LoginScreen = () => {
                         autoCapitalize="none"
                     />
 
-                    {/* Password Input with Eye Icon */}
                     <View style={styles.passwordContainer}>
                         <TextInput 
                             style={styles.passwordInput}
@@ -91,7 +136,6 @@ const LoginScreen = () => {
                         </TouchableOpacity>
                     </View>
 
-                    {/* Confirm Password Input with Eye Icon */}
                     <View style={styles.passwordContainer}>
                         <TextInput 
                             style={styles.passwordInput}
@@ -113,12 +157,35 @@ const LoginScreen = () => {
                     <TouchableOpacity 
                         style={[styles.loginBtn, loading && { opacity: 0.7 }]} 
                         onPress={handleLogin}
-                        disabled={loading}
+                        disabled={loading || googleLoading}
                     >
                         {loading ? (
                             <ActivityIndicator color="#fff" />
                         ) : (
                             <Text style={styles.loginBtnText}>Login</Text>
+                        )}
+                    </TouchableOpacity>
+
+                    {/* --- Beautiful OR Separator --- */}
+                    <View style={styles.orContainer}>
+                        <View style={styles.line} />
+                        <Text style={styles.orText}>OR</Text>
+                        <View style={styles.line} />
+                    </View>
+
+                    {/* --- Modern Google Button --- */}
+                    <TouchableOpacity 
+                        style={[styles.googleBtn, googleLoading && { opacity: 0.7 }]}
+                        onPress={handleGoogleLogin}
+                        disabled={loading || googleLoading}
+                    >
+                        {googleLoading ? (
+                            <ActivityIndicator color="#2E7D32" />
+                        ) : (
+                            <View style={styles.googleContent}>
+                                <FontAwesome name="google" size={20} color="#DB4437" />
+                                <Text style={styles.googleBtnText}>Continue with Google</Text>
+                            </View>
                         )}
                     </TouchableOpacity>
 
@@ -208,6 +275,47 @@ const styles = StyleSheet.create({
         color: '#fff',
         fontSize: 18,
         fontWeight: 'bold',
+    },
+    // --- New Styles for OR and Google ---
+    orContainer: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        marginVertical: 20,
+    },
+    line: {
+        flex: 1,
+        height: 1,
+        backgroundColor: '#E0E0E0',
+    },
+    orText: {
+        marginHorizontal: 10,
+        color: '#999',
+        fontWeight: '500',
+        fontSize: 14,
+    },
+    googleBtn: {
+        backgroundColor: '#FFFFFF',
+        height: 55,
+        borderRadius: 12,
+        justifyContent: 'center',
+        alignItems: 'center',
+        borderWidth: 1,
+        borderColor: '#E0E0E0',
+        elevation: 2,
+        shadowColor: '#000',
+        shadowOffset: { width: 0, height: 1 },
+        shadowOpacity: 0.1,
+        shadowRadius: 2,
+    },
+    googleContent: {
+        flexDirection: 'row',
+        alignItems: 'center',
+    },
+    googleBtnText: {
+        color: '#333',
+        fontSize: 16,
+        fontWeight: '600',
+        marginLeft: 12,
     },
     signupLink: {
         marginTop: 25,
