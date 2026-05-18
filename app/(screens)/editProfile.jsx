@@ -235,7 +235,7 @@ const EditProfileScreen = () => {
                                 icon="earth" 
                             />
                             {showCountrySuggestions && renderSuggestions(COUNTRIES, 'country')}
-                        </View>
+                        </View>``
 
                         {/* City with Suggestions */}
                         <View style={{zIndex: 1000}}>

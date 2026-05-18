@@ -123,7 +123,7 @@ const SearchSection = ({ savedSearch, refreshTrigger, setRefreshTrigger }) => {
                                 <Text style={styles.cardAddress} numberOfLines={1}>
                                     {item.description ? item.description.slice(0, 40) + "..." : item.address}
                                 </Text>
-                                <Text style={styles.priceText}>PKR {item.price}</Text>
+                                <Text style={styles.priceText}>PKR {item?.price}</Text>
                                 <TouchableOpacity 
                                     style={styles.detailsBtn}
                                     onPress={() => router.push({ pathname: '/propertyDetails', params: { id: item._id } })}

@@ -5,6 +5,7 @@ import {
     Text
 } from 'react-native';
 import { useRouter } from 'expo-router';
+import NetInfo from '@react-native-community/netinfo';
 import Navbar from './components/Navbar';
 import { BASE_URL } from './utils/constants';
 import AsyncStorage from '@react-native-async-storage/async-storage';
@@ -16,14 +17,32 @@ import StatsSection from './components/StatsSection';
 import TrustSection from './components/TrustSection';
 import HowItWorks from './components/HowItWorks';
 import Footer from './components/Footer';
+import NoInternetScreen from './components/NoInternetScreen';
 
 const Index = () => {
   const router = useRouter();
   const [user, setUser] = useState(null);
   const [loading, setLoading] = useState(true);
-  const [refreshTrigger, setRefreshTrigger] = useState(false)
+  const [refreshTrigger, setRefreshTrigger] = useState(false);
+  const [isConnected, setIsConnected] = useState(true);
+
+  useEffect(() => {
+    const unsubscribe = NetInfo.addEventListener(state => {
+      setIsConnected(state.isConnected);
+      if (state.isConnected) {
+        fetchUserData();
+      }
+    });
+    return () => unsubscribe();
+  }, [refreshTrigger]);
 
   const fetchUserData = async () => {
+    const state = await NetInfo.fetch();
+    if (!state.isConnected) {
+      setIsConnected(false);
+      setLoading(false);
+      return;
+    }
     try {
       const token = await AsyncStorage.getItem('userToken');
       if (!token) { router.replace('/login'); return; }
@@ -41,7 +60,15 @@ const Index = () => {
 
   useEffect(() => { fetchUserData(); }, [refreshTrigger]);
 
-  // Loading handle karne ke liye
+  const handleRetry = () => {
+    setLoading(true);
+    fetchUserData();
+  };
+
+  if (!isConnected) {
+    return <NoInternetScreen onRetry={handleRetry} />;
+  }
+
   if (loading) {
     return (
       <View style={styles.center}>

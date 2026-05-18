@@ -2,14 +2,13 @@ import React, { useEffect, useState } from 'react';
 import { 
     StyleSheet, Text, View, TextInput, TouchableOpacity, 
     KeyboardAvoidingView, Platform, ScrollView, Alert, ActivityIndicator,
-    Image // Logo ke liye
+    Image 
 } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import axios from 'axios';
 import { BASE_URL } from '../utils/constants';
 import { useRouter } from 'expo-router';
 import { Ionicons, FontAwesome } from '@expo/vector-icons'; 
-// Google Sign-in Import
 import { GoogleSignin, statusCodes } from '@react-native-google-signin/google-signin';
 
 const LoginScreen = () => {
@@ -17,14 +16,13 @@ const LoginScreen = () => {
     const [password, setPassword] = useState('');
     const [confirmPassword, setConfirmPassword] = useState('');
     const [loading, setLoading] = useState(false);
-    const [googleLoading, setGoogleLoading] = useState(false); // Google ke liye alag loader
+    const [googleLoading, setGoogleLoading] = useState(false); 
     
     const [showPassword, setShowPassword] = useState(false);
     const [showConfirmPassword, setShowConfirmPassword] = useState(false);
     
     const router = useRouter();
 
-    // Google Sign-in Configuration
     useEffect(() => {
         GoogleSignin.configure({
             webClientId: '731604709070-l0rl36pfdte4uh37qrhq1ai60id7v89r.apps.googleusercontent.com',
@@ -66,14 +64,18 @@ const LoginScreen = () => {
         }
     };
 
-    // --- Google Login Logic ---
     const handleGoogleLogin = async () => {
         try {
             setGoogleLoading(true);
             await GoogleSignin.hasPlayServices();
+            
+            try {
+                await GoogleSignin.signOut();
+            } catch (e) {
+            }
+
             const userInfo = await GoogleSignin.signIn();
             
-            // Backend API Call
             const response = await axios.post(`${BASE_URL}/auth/continue-with-google`, {
                 email: userInfo.data.user.email,
                 username: userInfo.data.user.name,
@@ -166,14 +168,12 @@ const LoginScreen = () => {
                         )}
                     </TouchableOpacity>
 
-                    {/* --- Beautiful OR Separator --- */}
                     <View style={styles.orContainer}>
                         <View style={styles.line} />
                         <Text style={styles.orText}>OR</Text>
                         <View style={styles.line} />
                     </View>
 
-                    {/* --- Modern Google Button --- */}
                     <TouchableOpacity 
                         style={[styles.googleBtn, googleLoading && { opacity: 0.7 }]}
                         onPress={handleGoogleLogin}
@@ -276,7 +276,6 @@ const styles = StyleSheet.create({
         fontSize: 18,
         fontWeight: 'bold',
     },
-    // --- New Styles for OR and Google ---
     orContainer: {
         flexDirection: 'row',
         alignItems: 'center',
