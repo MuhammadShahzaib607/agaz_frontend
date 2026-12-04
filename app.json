@@ -14,6 +14,7 @@
     },
     "android": {
       "package": "com.agaz.app",
+      "versionCode": 1,
       "adaptiveIcon": {
         "backgroundColor": "#FFFFFF",
         "foregroundImage": "./assets/images/app_icon.png"
@@ -39,6 +40,14 @@
           }
         }
       ],
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Allow AGAZ to access your photos so you can upload property images and a profile picture.",
+          "cameraPermission": false,
+          "microphonePermission": false
+        }
+      ],
       "@react-native-google-signin/google-signin"
     ],
     "experiments": {
@@ -48,8 +57,9 @@
     "extra": {
       "router": {},
       "eas": {
-        "projectId": "af602a50-4c54-4884-aeec-f6efa75febf6"
+        "projectId": "4121cdba-fb43-403d-9cd5-c83440355e55"
       }
-    }
+    },
+    "owner": "agaz_786"
   }
 }

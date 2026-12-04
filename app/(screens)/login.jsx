@@ -8,15 +8,16 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import axios from 'axios';
 import { BASE_URL } from '../utils/constants';
 import { useRouter } from 'expo-router';
-import { Ionicons, FontAwesome } from '@expo/vector-icons'; 
-import { GoogleSignin, statusCodes } from '@react-native-google-signin/google-signin';
+// GOOGLE-AUTH-DISABLED (temporary) import { Ionicons, FontAwesome } from '@expo/vector-icons';
+import { Ionicons } from '@expo/vector-icons'; 
+// GOOGLE-AUTH-DISABLED (temporary) import { GoogleSignin, statusCodes } from '@react-native-google-signin/google-signin';
 
 const LoginScreen = () => {
     const [email, setEmail] = useState('');
     const [password, setPassword] = useState('');
     const [confirmPassword, setConfirmPassword] = useState('');
     const [loading, setLoading] = useState(false);
-    const [googleLoading, setGoogleLoading] = useState(false); 
+    // GOOGLE-AUTH-DISABLED (temporary) const [googleLoading, setGoogleLoading] = useState(false); 
     
     const [showPassword, setShowPassword] = useState(false);
     const [showConfirmPassword, setShowConfirmPassword] = useState(false);
@@ -24,10 +25,10 @@ const LoginScreen = () => {
     const router = useRouter();
 
     useEffect(() => {
-        GoogleSignin.configure({
-            webClientId: '731604709070-l0rl36pfdte4uh37qrhq1ai60id7v89r.apps.googleusercontent.com',
-            offlineAccess: true,
-        });
+        // GOOGLE-AUTH-DISABLED (temporary) GoogleSignin.configure({
+        //     webClientId: '731604709070-l0rl36pfdte4uh37qrhq1ai60id7v89r.apps.googleusercontent.com',
+        //     offlineAccess: true,
+        // });
         checkToken();
     }, []);
 
@@ -64,6 +65,7 @@ const LoginScreen = () => {
         }
     };
 
+    /* GOOGLE-AUTH-DISABLED (temporary)
     const handleGoogleLogin = async () => {
         try {
             setGoogleLoading(true);
@@ -97,6 +99,7 @@ const LoginScreen = () => {
             setGoogleLoading(false);
         }
     };
+    GOOGLE-AUTH-DISABLED (temporary) */
 
     return (
         <KeyboardAvoidingView 
@@ -159,7 +162,7 @@ const LoginScreen = () => {
                     <TouchableOpacity 
                         style={[styles.loginBtn, loading && { opacity: 0.7 }]} 
                         onPress={handleLogin}
-                        disabled={loading || googleLoading}
+                        disabled={loading} // GOOGLE-AUTH-DISABLED (temporary) was: loading || googleLoading
                     >
                         {loading ? (
                             <ActivityIndicator color="#fff" />
@@ -168,6 +171,7 @@ const LoginScreen = () => {
                         )}
                     </TouchableOpacity>
 
+                    {/* GOOGLE-AUTH-DISABLED (temporary)
                     <View style={styles.orContainer}>
                         <View style={styles.line} />
                         <Text style={styles.orText}>OR</Text>
@@ -188,6 +192,7 @@ const LoginScreen = () => {
                             </View>
                         )}
                     </TouchableOpacity>
+                    GOOGLE-AUTH-DISABLED (temporary) */}
 
                     <TouchableOpacity 
                         onPress={() => router.push('/signup')}
