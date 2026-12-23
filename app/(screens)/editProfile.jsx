@@ -1,317 +1,328 @@
-import React, { useState, useEffect } from 'react';
-import { 
-    StyleSheet, Text, View, ScrollView, TextInput, TouchableOpacity, 
-    Image, ActivityIndicator, Platform, StatusBar, Alert, KeyboardAvoidingView, FlatList 
+import React, { useCallback, useEffect, useRef, useState } from 'react';
+import {
+    ActivityIndicator, Alert, Keyboard, KeyboardAvoidingView, Pressable, ScrollView, StyleSheet, Text, View,
 } from 'react-native';
 import * as ImagePicker from 'expo-image-picker';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import axios from 'axios';
-import { useRouter } from 'expo-router';
-import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
+import { useNavigation, useRouter } from 'expo-router';
+import { StatusBar } from 'expo-status-bar';
+import { Ionicons } from '@expo/vector-icons';
+import { usePreventRemove } from '@react-navigation/native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+
 import { BASE_URL } from '../utils/constants';
+import { getAuthConfig } from '../../components/home/api';
+import { MessageState } from '../../components/home/Sections';
+import { colors, spacing } from '../../components/home/theme';
+import EditProfileSkeleton from '../../components/profile/EditProfileSkeleton';
+import { FormField, FormSection, SuggestionField } from '../../components/profile/FormField';
+import { CITIES, COUNTRIES } from '../../components/profile/locations';
+import PhotoPicker from '../../components/profile/PhotoPicker';
+import RoleSelector from '../../components/profile/RoleSelector';
+import uploadPhoto from '../../components/profile/uploadPhoto';
 
-// Sample Data for Suggestions
-const COUNTRIES = [
-    "Afghanistan", "Albania", "Algeria", "Andorra", "Angola", "Argentina", "Armenia", "Australia", "Austria", "Azerbaijan",
-    "Bahamas", "Bahrain", "Bangladesh", "Barbados", "Belarus", "Belgium", "Belize", "Benin", "Bhutan", "Bolivia",
-    "Bosnia and Herzegovina", "Botswana", "Brazil", "Brunei", "Bulgaria", "Burkina Faso", "Burundi", "Cambodia", "Cameroon", "Canada",
-    "Cape Verde", "Central African Republic", "Chad", "Chile", "China", "Colombia", "Comoros", "Congo", "Costa Rica", "Croatia",
-    "Cuba", "Cyprus", "Czech Republic", "Denmark", "Djibouti", "Dominica", "Dominican Republic", "Ecuador", "Egypt", "El Salvador",
-    "Equatorial Guinea", "Eritrea", "Estonia", "Eswatini", "Ethiopia", "Fiji", "Finland", "France", "Gabon", "Gambia",
-    "Georgia", "Germany", "Ghana", "Greece", "Grenada", "Guatemala", "Guinea", "Guyana", "Haiti", "Honduras",
-    "Hungary", "Iceland", "India", "Indonesia", "Iran", "Iraq", "Ireland", "Italy", "Jamaica",
-    "Japan", "Jordan", "Kazakhstan", "Kenya", "Kuwait", "Kyrgyzstan", "Laos", "Latvia", "Lebanon", "Lesotho",
-    "Liberia", "Libya", "Liechtenstein", "Lithuania", "Luxembourg", "Madagascar", "Malawi", "Malaysia", "Maldives", "Mali",
-    "Malta", "Mauritania", "Mauritius", "Mexico", "Moldova", "Monaco", "Mongolia", "Montenegro", "Morocco", "Mozambique",
-    "Myanmar", "Namibia", "Nepal", "Netherlands", "New Zealand", "Nicaragua", "Niger", "Nigeria", "North Korea", "Norway",
-    "Oman", "Pakistan", "Palestine", "Panama", "Paraguay", "Peru", "Philippines", "Poland", "Portugal", "Qatar",
-    "Romania", "Russia", "Rwanda", "Saudi Arabia", "Senegal", "Serbia", "Singapore", "Slovakia", "Slovenia", "South Africa",
-    "South Korea", "Spain", "Sri Lanka", "Sudan", "Sweden", "Switzerland", "Syria", "Taiwan", "Tajikistan", "Tanzania",
-    "Thailand", "Turkey", "Turkmenistan", "Uganda", "Ukraine", "United Arab Emirates", "United Kingdom", "United States", "Uruguay", "Uzbekistan", "Vietnam", "Yemen", "Zambia", "Zimbabwe"
-];
+const BIO_LIMIT = 300;
 
-const CITIES = [
-    // Pakistan Cities
-    "Karachi", "Lahore", "Faisalabad", "Rawalpindi", "Gujranwala", "Multan", "Hyderabad", "Peshawar", "Quetta", "Islamabad", 
-    "Sargodha", "Sialkot", "Bahawalpur", "Sukkur", "Jhang", "Sheikhupura", "Larkana", "Gujrat", "Mardan", "Kasur", "Rahim Yar Khan", "Sahiwal", "Okara", "Wah Cantonment", "Dera Ghazi Khan",
-    // UAE Cities
-    "Dubai", "Abu Dhabi", "Sharjah", "Al Ain", "Ajman", "Ras Al Khaimah", "Fujairah", "Umm Al Quwain",
-    // India Cities
-    "Mumbai", "Delhi", "Bangalore", "Hyderabad", "Ahmedabad", "Chennai", "Kolkata", "Surat", "Pune", "Jaipur", "Lucknow", "Kanpur", "Nagpur", "Indore", "Thane", "Bhopal",
-    // International
-    "New York", "London", "Toronto", "Riyadh", "Jeddah", "Mecca", "Medina", "Dammam", "Paris", "Berlin", "Tokyo", "Sydney", "Istanbul", "Moscow", "Singapore", "Kuala Lumpur", "Bangkok"
-];
+// Exactly the fields sent to PUT /auth/edit-user. Email is deliberately not one of them.
+const toForm = (user) => ({
+    firstName: user.firstName || '',
+    lastName: user.lastName || '',
+    phone: user.phone || '',
+    role: user.role || 'Buyer',
+    country: user.country || '',
+    city: user.city || '',
+    description: user.description || '',
+    profilePic: user.profilePic || '',
+});
+
+const phoneError = (phone) => {
+    if (!phone.trim()) return null;
+    const digits = phone.replace(/\D/g, '').length;
+    return /^[+\d\s()-]+$/.test(phone) && digits >= 7 && digits <= 15 ? null : 'Enter a valid phone number';
+};
+
+const useKeyboardVisible = () => {
+    const [visible, setVisible] = useState(false);
+    useEffect(() => {
+        const show = Keyboard.addListener('keyboardDidShow', () => setVisible(true));
+        const hide = Keyboard.addListener('keyboardDidHide', () => setVisible(false));
+        return () => { show.remove(); hide.remove(); };
+    }, []);
+    return visible;
+};
 
 const EditProfileScreen = () => {
     const router = useRouter();
-    const [loading, setLoading] = useState(false);
-    const [fetching, setFetching] = useState(true);
-    const [image, setImage] = useState(null);
-    
-    // Suggestion States
-    const [showCountrySuggestions, setShowCountrySuggestions] = useState(false);
-    const [showCitySuggestions, setShowCitySuggestions] = useState(false);
+    const navigation = useNavigation();
+    const insets = useSafeAreaInsets();
+    const keyboardVisible = useKeyboardVisible();
 
-    const [formData, setFormData] = useState({
-        firstName: '', lastName: '', phone: '', role: 'Buyer', 
-        country: '', city: '', description: '', profilePic: ''
-    });
+    const [original, setOriginal] = useState(null);
+    const [form, setForm] = useState(null);
+    const [account, setAccount] = useState({ email: '', username: '' });
+    const [photo, setPhoto] = useState(null); // local uri of a newly picked photo
+    const [loadFailed, setLoadFailed] = useState(false);
+    const [saving, setSaving] = useState(false);
+    const [uploading, setUploading] = useState(false);
+    const [saveError, setSaveError] = useState(null);
+    const [exit, setExit] = useState(null); // 'saved' | 'login'
+    const busy = useRef(false); // blocks a second tap before the button re-renders
+    const uploaded = useRef(null); // { uri, url }, so a retry does not upload twice
 
-    useEffect(() => {
-        const loadUserData = async () => {
-            try {
-                const token = await AsyncStorage.getItem('userToken');
-                const response = await axios.get(`${BASE_URL}/auth/get-me`, {
-                    headers: { Authorization: `Bearer ${token}` }
-                });
-                if (response.data.success) {
-                    const d = response.data.data;
-                    setFormData({
-                        firstName: d.firstName || '',
-                        lastName: d.lastName || '',
-                        phone: d.phone || '',
-                        role: d.role || 'Buyer',
-                        country: d.country || '',
-                        city: d.city || '',
-                        description: d.description || '',
-                        profilePic: d.profilePic || ''
-                    });
-                    setImage(d.profilePic);
-                }
-            } catch (error) {
-                Alert.alert("Error", "Failed to load user data");
-            } finally {
-                setFetching(false);
+    const load = useCallback(async () => {
+        setLoadFailed(false);
+        try {
+            const config = await getAuthConfig();
+            if (!config) return setExit('login');
+
+            const response = await axios.get(`${BASE_URL}/auth/get-me`, config);
+            const user = response.data?.data;
+            if (!response.data?.success || !user) throw new Error('Unexpected response');
+
+            setOriginal(toForm(user));
+            setForm(toForm(user));
+            setAccount({ email: user.email || '', username: user.username || '' });
+        } catch (error) {
+            if (error.response?.status === 401) {
+                await AsyncStorage.removeItem('userToken');
+                setExit('login');
+                return;
             }
-        };
-        loadUserData();
+            console.warn('Edit profile load failed:', error.response?.status ?? error.message);
+            setLoadFailed(true);
+        }
     }, []);
 
+    useEffect(() => { load(); }, [load]);
+
+    const dirty = !!form && (!!photo || Object.keys(form).some((key) => form[key] !== original[key]));
+
+    // Covers the back arrow, Android back and the iOS swipe
+    usePreventRemove((dirty || saving) && !exit, ({ data }) => {
+        if (saving) return;
+        Alert.alert('Discard changes?', 'Your edits have not been saved.', [
+            { text: 'Keep editing', style: 'cancel' },
+            { text: 'Discard', style: 'destructive', onPress: () => navigation.dispatch(data.action) },
+        ]);
+    });
+
+    // Leaves only after the guard above has been switched off by the render
+    useEffect(() => {
+        if (exit === 'saved') router.dismissTo('/profile');
+        if (exit === 'login') {
+            if (router.canDismiss()) router.dismissAll();
+            router.replace('/login');
+        }
+    }, [exit, router]);
+
+    const set = (key) => (value) => setForm((current) => ({ ...current, [key]: value }));
+
     const pickImage = async () => {
-        let result = await ImagePicker.launchImageLibraryAsync({
-            mediaTypes: ImagePicker.MediaTypeOptions.Images,
-            allowsEditing: false,
-            quality: 0.7,
-        });
-        if (!result.canceled) setImage(result.assets[0].uri);
-    };
-
-    const uploadToCloudinary = async (fileUri) => {
         try {
-            const data = new FormData();
-            const uriParts = fileUri.split('.');
-            const fileType = uriParts[uriParts.length - 1];
-
-            data.append('file', {
-                uri: Platform.OS === 'android' ? fileUri : fileUri.replace('file://', ''),
-                type: `image/${fileType === 'png' ? 'png' : 'jpeg'}`, 
-                name: `profile_pic.${fileType}`,
+            const result = await ImagePicker.launchImageLibraryAsync({
+                mediaTypes: ['images'],
+                allowsEditing: false,
+                quality: 0.7,
             });
-            data.append('upload_preset', 'RealState_AGAZ');
-            data.append('cloud_name', 'djibo67mg'); 
-
-            const res = await fetch('https://api.cloudinary.com/v1_1/djibo67mg/image/upload', {
-                method: 'POST',
-                body: data,
-            });
-            const responseData = await res.json();
-            return res.ok ? responseData.secure_url : null;
-        } catch (err) {
-            return null;
-        }
-    };
-
-    const handleUpdate = async () => {
-        setLoading(true);
-        try {
-            const token = await AsyncStorage.getItem('userToken');
-            let finalData = { ...formData };
-
-            if (image && image !== formData.profilePic) {
-                const uploadedUrl = await uploadToCloudinary(image);
-                if (uploadedUrl) finalData.profilePic = uploadedUrl;
-            }
-
-            const response = await axios.put(`${BASE_URL}/auth/edit-user`, finalData, {
-                headers: { Authorization: `Bearer ${token}` }
-            });
-
-            if (response.data.success) {
-                Alert.alert("Success", "Profile updated successfully!");
-                router.replace('/profile');
-            }
+            if (!result.canceled) setPhoto(result.assets[0].uri);
         } catch (error) {
-            Alert.alert("Update Failed", error?.response?.data?.message || "Something went wrong");
-        } finally {
-            setLoading(false);
+            console.warn('Image picker failed:', error.message);
+            Alert.alert('Could not open your photos', 'Please try again.');
         }
     };
 
-    const renderSuggestions = (data, type) => {
-        const filtered = data.filter(item => 
-            item.toLowerCase().includes(formData[type].toLowerCase())
-        );
+    // Only a changed number is checked, so an older one never blocks other edits
+    const phoneMessage = form && form.phone !== original.phone ? phoneError(form.phone) : null;
 
-        if (formData[type].length < 3 || filtered.length === 0) return null;
-
-        return (
-            <View style={styles.suggestionBox}>
-                {filtered.map((item, index) => (
-                    <TouchableOpacity 
-                        key={index} 
-                        style={styles.suggestionItem}
-                        onPress={() => {
-                            setFormData({...formData, [type]: item});
-                            type === 'country' ? setShowCountrySuggestions(false) : setShowCitySuggestions(false);
-                        }}
-                    >
-                        <Text style={styles.suggestionText}>{item}</Text>
-                    </TouchableOpacity>
-                ))}
-            </View>
-        );
+    const fail = (message) => {
+        setSaveError(message);
+        Alert.alert('Update failed', message);
     };
 
-    if (fetching) return <View style={styles.centerContainer}><ActivityIndicator size="large" color="#1B5E20" /></View>;
+    const save = async () => {
+        if (busy.current || !dirty || phoneMessage) return;
+        busy.current = true;
+        setSaving(true);
+        setSaveError(null);
+        Keyboard.dismiss();
+
+        try {
+            const body = { ...form };
+
+            if (photo) {
+                if (uploaded.current?.uri !== photo) {
+                    setUploading(true);
+                    try {
+                        uploaded.current = { uri: photo, url: await uploadPhoto(photo) };
+                    } catch (error) {
+                        console.warn('Photo upload failed:', error.message);
+                        fail('Your photo could not be uploaded, so nothing was saved. Please try again.');
+                        return;
+                    } finally {
+                        setUploading(false);
+                    }
+                }
+                body.profilePic = uploaded.current.url;
+            }
+
+            const config = await getAuthConfig();
+            if (!config) return setExit('login');
+
+            const response = await axios.put(`${BASE_URL}/auth/edit-user`, body, config);
+            if (!response.data?.success) {
+                fail(response.data?.message || 'Something went wrong');
+                return;
+            }
+            Alert.alert('Success', 'Profile updated successfully!');
+            setExit('saved');
+        } catch (error) {
+            if (error.response?.status === 401) {
+                await AsyncStorage.removeItem('userToken');
+                setExit('login');
+                return;
+            }
+            fail(error.response?.data?.message || 'Could not reach the server. Check your connection.');
+        } finally {
+            busy.current = false;
+            setSaving(false);
+        }
+    };
+
+    const disabled = !dirty || saving || !!phoneMessage;
+    const overLimit = !!form && form.description.length > BIO_LIMIT;
 
     return (
-        <View style={styles.mainContainer}>
-            {loading && (
-                <View style={styles.fullScreenLoader}>
-                    <ActivityIndicator size="large" color="#FFF" />
-                    <Text style={styles.loaderText}>Updating your profile...</Text>
-                </View>
-            )}
+        <View style={[styles.screen, { paddingTop: insets.top }]}>
+            <StatusBar style="dark" />
 
-            <View style={styles.topSafeOverlay} />
-            
-            <View style={styles.navHeader}>
-                <TouchableOpacity style={styles.backBtn} onPress={() => router.back()}>
-                    <Ionicons name="chevron-back" size={24} color="#1B5E20" />
-                </TouchableOpacity>
-                <Text style={styles.navTitle}>Edit Profile</Text>
-                <View style={{ width: 40 }} />
+            <View style={styles.topBar}>
+                <Pressable
+                    style={styles.back}
+                    onPress={() => router.back()}
+                    accessibilityRole="button"
+                    accessibilityLabel="Go back"
+                >
+                    <Ionicons name="arrow-back" size={24} color={colors.text} />
+                </Pressable>
+                <Text style={styles.title} accessibilityRole="header" numberOfLines={1}>Edit Profile</Text>
+                <View style={styles.back} />
             </View>
 
-            <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : 'height'} style={{ flex: 1 }}>
-                <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.scrollContent} keyboardShouldPersistTaps="handled">
-                    
-                    <View style={styles.imagePickerSection}>
-                        <View style={styles.imageWrapper}>
-                            {image ? <Image source={{ uri: image }} style={styles.profilePreview} /> : 
-                            <View style={styles.imagePlaceholder}><Ionicons name="person" size={50} color="#A5D6A7" /></View>}
-                            <TouchableOpacity style={styles.cameraIcon} onPress={pickImage}><Ionicons name="camera" size={20} color="#FFF" /></TouchableOpacity>
-                        </View>
-                    </View>
-
-                    {/* Role Switcher */}
-                    <Text style={styles.label}>Select Your Role</Text>
-                    <View style={styles.roleContainer}>
-                        {['Buyer', 'Seller', 'Broker'].map((r) => (
-                            <TouchableOpacity 
-                                key={r} 
-                                style={[styles.roleBtn, formData.role === r && styles.activeRoleBtn]}
-                                onPress={() => setFormData({...formData, role: r})}
-                            >
-                                <Text style={[styles.roleBtnText, formData.role === r && styles.activeRoleBtnText]}>{r}</Text>
-                            </TouchableOpacity>
-                        ))}
-                    </View>
-
-                    <View style={styles.inputGroup}>
-                        <InputField label="First Name" value={formData.firstName} onChangeText={(t) => setFormData({...formData, firstName: t})} icon="account-outline" />
-                        <InputField label="Last Name" value={formData.lastName} onChangeText={(t) => setFormData({...formData, lastName: t})} icon="account-outline" />
-                        <InputField label="Phone Number" value={formData.phone} onChangeText={(t) => setFormData({...formData, phone: t})} icon="phone-outline" keyboardType="phone-pad" />
-                        
-                        {/* Country with Suggestions */}
-                        <View style={{zIndex: 2000}}>
-                            <InputField 
-                                label="Country" 
-                                value={formData.country} 
-                                onChangeText={(t) => {
-                                    setFormData({...formData, country: t});
-                                    setShowCountrySuggestions(true);
-                                }} 
-                                icon="earth" 
-                            />
-                            {showCountrySuggestions && renderSuggestions(COUNTRIES, 'country')}
-                        </View>``
-
-                        {/* City with Suggestions */}
-                        <View style={{zIndex: 1000}}>
-                            <InputField 
-                                label="City" 
-                                placeholderTextColor="gray"
-                                value={formData.city} 
-                                onChangeText={(t) => {
-                                    setFormData({...formData, city: t});
-                                    setShowCitySuggestions(true);
-                                }} 
-                                icon="map-marker-outline" 
-                            />
-                            {showCitySuggestions && renderSuggestions(CITIES, 'city')}
-                        </View>
-
-                        <Text style={styles.label}>Description</Text>
-                        <TextInput 
-                            style={[styles.input, styles.textArea]} 
-                            placeholderTextColor="gray"
-                            multiline value={formData.description} 
-                            onChangeText={(t) => setFormData({...formData, description: t})}
-                            placeholder="Tell us about yourself..."
+            <KeyboardAvoidingView style={styles.flex} behavior="padding">
+                <ScrollView
+                    style={styles.flex}
+                    contentContainerStyle={styles.content}
+                    keyboardShouldPersistTaps="handled"
+                    showsVerticalScrollIndicator={false}
+                >
+                    {!form && (loadFailed ? (
+                        <MessageState
+                            icon="cloud-offline-outline"
+                            title="Could not load your profile"
+                            message="Check your connection and try again."
+                            actionLabel="Retry"
+                            onAction={load}
                         />
-                    </View>
+                    ) : (
+                        <EditProfileSkeleton />
+                    ))}
 
-                    <TouchableOpacity style={styles.saveBtn} onPress={handleUpdate}>
-                        <Text style={styles.saveBtnText}>Save Changes</Text>
-                    </TouchableOpacity>
-                    <View style={{ height: 100 }} />
+                    {form && (
+                        // Nothing can be changed while it is being sent
+                        <View style={styles.form} pointerEvents={saving ? 'none' : 'auto'}>
+                            <PhotoPicker
+                                uri={photo || form.profilePic}
+                                name={form.firstName || account.username}
+                                uploading={uploading}
+                                disabled={saving}
+                                onPress={pickImage}
+                            />
+
+                            <FormSection title="Personal">
+                                <FormField label="First name" value={form.firstName} onChangeText={set('firstName')} placeholder="First name" />
+                                <FormField label="Last name" value={form.lastName} onChangeText={set('lastName')} placeholder="Last name" />
+                                <FormField label="Email" value={account.email} locked />
+                            </FormSection>
+
+                            <FormSection title="Contact">
+                                <FormField
+                                    label="Phone"
+                                    value={form.phone}
+                                    onChangeText={set('phone')}
+                                    placeholder="Phone number"
+                                    keyboardType="phone-pad"
+                                    error={phoneMessage}
+                                />
+                                <SuggestionField label="Country" options={COUNTRIES} value={form.country} onChangeText={set('country')} placeholder="Country" />
+                                <SuggestionField label="City" options={CITIES} value={form.city} onChangeText={set('city')} placeholder="City" />
+                            </FormSection>
+
+                            <FormSection title="I am a">
+                                <RoleSelector value={form.role} onChange={set('role')} />
+                            </FormSection>
+
+                            <FormSection title="About">
+                                <FormField
+                                    label="Bio"
+                                    value={form.description}
+                                    onChangeText={set('description')}
+                                    placeholder="Tell us about yourself..."
+                                    multiline
+                                    // A longer saved bio is kept whole; it can be shortened but not extended
+                                    maxLength={Math.max(BIO_LIMIT, form.description.length)}
+                                    hint={(
+                                        <Text style={[styles.counter, overLimit && styles.counterOver]}>
+                                            {form.description.length}/{BIO_LIMIT}
+                                        </Text>
+                                    )}
+                                />
+                            </FormSection>
+                        </View>
+                    )}
                 </ScrollView>
+
+                {form && (
+                    <View style={[styles.footer, { paddingBottom: keyboardVisible ? spacing.md : Math.max(insets.bottom, spacing.md) }]}>
+                        {!!saveError && <Text style={styles.saveError} accessibilityLiveRegion="polite">{saveError}</Text>}
+                        <Pressable
+                            style={[styles.save, disabled && !saving && styles.saveDisabled]}
+                            onPress={save}
+                            disabled={disabled}
+                            accessibilityRole="button"
+                            accessibilityLabel="Save changes"
+                            accessibilityState={{ disabled, busy: saving }}
+                        >
+                            {saving ? <ActivityIndicator color="#FFFFFF" /> : <Text style={styles.saveText}>Save Changes</Text>}
+                        </Pressable>
+                    </View>
+                )}
             </KeyboardAvoidingView>
         </View>
     );
 };
 
-const InputField = ({ label, value, onChangeText, icon, keyboardType = 'default' }) => (
-    <View style={styles.fieldContainer}>
-        <Text style={styles.label}>{label}</Text>
-        <View style={styles.inputWrapper}>
-            <MaterialCommunityIcons name={icon} size={20} color="#2E7D32" style={styles.inputIcon} />
-            <TextInput style={styles.input} value={value} placeholder={label} placeholderTextColor="gray" onChangeText={onChangeText} keyboardType={keyboardType} />
-        </View>
-    </View>
-);
-
 const styles = StyleSheet.create({
-    mainContainer: { flex: 1, backgroundColor: '#F8FAF8' },
-    centerContainer: { flex: 1, justifyContent: 'center', alignItems: 'center' },
-    topSafeOverlay: { height: Platform.OS === 'android' ? StatusBar.currentHeight : 50, backgroundColor: '#F8FAF8' },
-    fullScreenLoader: { ...StyleSheet.absoluteFillObject, backgroundColor: 'rgba(0,0,0,0.8)', zIndex: 10000, justifyContent: 'center', alignItems: 'center' },
-    loaderText: { color: '#FFF', marginTop: 10, fontWeight: 'bold' },
-    navHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 20, paddingVertical: 10 },
-    navTitle: { fontSize: 20, fontWeight: '900', color: '#1B5E20' },
-    backBtn: { width: 40, height: 40, borderRadius: 12, backgroundColor: '#FFF', justifyContent: 'center', alignItems: 'center', elevation: 2 },
-    scrollContent: { paddingHorizontal: 20 },
-    imagePickerSection: { alignItems: 'center', marginVertical: 20 },
-    imageWrapper: { position: 'relative' },
-    profilePreview: { width: 110, height: 110, borderRadius: 55, borderWidth: 3, borderColor: '#FFF' },
-    imagePlaceholder: { width: 110, height: 110, borderRadius: 55, backgroundColor: '#E8F5E9', justifyContent: 'center', alignItems: 'center' },
-    cameraIcon: { position: 'absolute', bottom: 0, right: 0, backgroundColor: '#1B5E20', padding: 8, borderRadius: 20, borderWidth: 2, borderColor: '#FFF' },
-    roleContainer: { flexDirection: 'row', justifyContent: 'space-between', marginBottom: 20, marginTop: 5 },
-    roleBtn: { flex: 1, height: 45, backgroundColor: '#FFF', borderRadius: 10, justifyContent: 'center', alignItems: 'center', marginHorizontal: 4, borderWidth: 1, borderColor: '#E0E0E0' },
-    activeRoleBtn: { backgroundColor: '#1B5E20', borderColor: '#1B5E20' },
-    roleBtnText: { color: '#666', fontWeight: 'bold' },
-    activeRoleBtnText: { color: '#FFF' },
-    label: { fontSize: 13, fontWeight: 'bold', color: '#666', marginBottom: 5, marginLeft: 2 },
-    inputWrapper: { flexDirection: 'row', alignItems: 'center', backgroundColor: '#FFF', borderRadius: 12, borderWidth: 1, borderColor: '#E0E0E0', paddingHorizontal: 15 },
-    input: { flex: 1, height: 50, color: '#333' },
-    textArea: { height: 80, padding: 15, textAlignVertical: 'top', borderRadius: 12, borderWidth: 1, borderColor: '#E0E0E0' },
-    saveBtn: { backgroundColor: '#1B5E20', height: 55, borderRadius: 15, justifyContent: 'center', alignItems: 'center', marginTop: 20 },
-    saveBtnText: { color: '#FFF', fontSize: 18, fontWeight: 'bold' },
-    suggestionBox: { backgroundColor: '#FFF', borderRadius: 10, elevation: 5, shadowColor: '#000', shadowOpacity: 0.1, shadowRadius: 5, marginTop: -10, marginBottom: 10, borderWidth: 1, borderColor: '#EEE' },
-    suggestionItem: { padding: 15, borderBottomWidth: 1, borderBottomColor: '#F0F0F0' },
-    suggestionText: { fontSize: 14, color: '#333' },
-    fieldContainer: { marginBottom: 15 }
+    screen: { flex: 1, backgroundColor: colors.background },
+    flex: { flex: 1 },
+    topBar: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: spacing.xs, minHeight: 52 },
+    back: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
+    title: { flex: 1, textAlign: 'center', fontSize: 18, fontWeight: '700', color: colors.text },
+    content: { padding: spacing.lg, paddingBottom: spacing.xl },
+    form: { gap: spacing.xl },
+    counter: { alignSelf: 'flex-end', fontSize: 12, color: '#777777' },
+    counterOver: { color: colors.warning },
+    footer: {
+        paddingHorizontal: spacing.lg, paddingTop: spacing.md, gap: spacing.sm,
+        backgroundColor: colors.card, borderTopWidth: 1, borderTopColor: '#E3E8E3',
+    },
+    saveError: { fontSize: 12, color: colors.danger, textAlign: 'center' },
+    save: {
+        minHeight: 52, borderRadius: 14, backgroundColor: colors.primary,
+        alignItems: 'center', justifyContent: 'center',
+    },
+    saveDisabled: { opacity: 0.45 },
+    saveText: { fontSize: 16, fontWeight: '700', color: '#FFFFFF' },
 });
 
 export default EditProfileScreen;

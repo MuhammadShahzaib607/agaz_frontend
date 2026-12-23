@@ -116,7 +116,7 @@ const ListProperty = ({ navigation }) => {
 
             if (res.data.success) {
                 Alert.alert("Success", "Property listed successfully!");
-               router.push("/")
+               router.dismissTo("/")
             }
         } catch (error) {
             const apiErr = error.response?.data?.message || "Check your internet or fields.";
