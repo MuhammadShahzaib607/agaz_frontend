@@ -75,7 +75,7 @@ const savedProperties = () => {
             </Text>
             <TouchableOpacity 
                 style={styles.exploreBtn} 
-                onPress={() => router.push('/allProperties')}
+                onPress={() => router.dismissTo('/allProperties')}
             >
                 <Text style={styles.exploreBtnText}>Find Properties</Text>
                 <Ionicons name="search" size={18} color="#FFF" style={{marginLeft: 8}} />
