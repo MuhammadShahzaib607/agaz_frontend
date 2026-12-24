@@ -1,236 +1,247 @@
-import React, { useState, useEffect } from 'react';
-import { 
-    StyleSheet, Text, View, ScrollView, Image, TouchableOpacity, 
-    Dimensions, ActivityIndicator, Platform, StatusBar, Linking 
-} from 'react-native';
+import React, { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Alert, Animated, Linking, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { Ionicons, MaterialCommunityIcons, FontAwesome5 } from '@expo/vector-icons';
+import { StatusBar } from 'expo-status-bar';
+import { Ionicons } from '@expo/vector-icons';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import axios from 'axios';
-import AsyncStorage from '@react-native-async-storage/async-storage';
+
+import PhotoGallery, { PHOTO_HEIGHT } from '../../components/details/PhotoGallery';
+import {
+    Amenities, Description, DIVIDER, ListedBy, Location, Overview, present, SECONDARY, Skeleton, Summary, TEXT,
+} from '../../components/details/Sections';
+import { getAuthConfig } from '../../components/home/api';
+import { MessageState } from '../../components/home/Sections';
+import { colors, spacing } from '../../components/home/theme';
+import { loadSaved, toggleSaved, useIsSaved } from '../../components/home/useSavedProperties';
+import { useLike, useLikeSummary } from '../../components/likes/likesStore';
+import { logOut } from '../../components/sync/toggleSync';
 import { BASE_URL } from '../utils/constants';
 
-const { width } = Dimensions.get('window');
-const PRIMARY_GREEN = '#1B5E20';
+const LIKED_COLOR = '#E5484D';
+const BAR_HEIGHT = 58; // the floating buttons and the space around them
+
+// In-app chat will be added here
+const handleMessageOwner = (property) => {};
+
+const RoundButton = ({ icon, color = TEXT, label, onPress }) => (
+    <Pressable
+        style={({ pressed }) => [styles.round, pressed && styles.pressed]}
+        onPress={onPress}
+        hitSlop={4}
+        accessibilityRole="button"
+        accessibilityLabel={label}
+    >
+        <Ionicons name={icon} size={22} color={color} />
+    </Pressable>
+);
+
+// Like and save subscribe by themselves, so a tap re-renders only its button
+const LikeButton = memo(function LikeButton({ property }) {
+    const { liked, toggle } = useLike(property._id);
+    const [scale] = useState(() => new Animated.Value(1));
+
+    const press = () => {
+        toggle(property); // first, so nothing delays the change
+        scale.setValue(1);
+        Animated.sequence([
+            Animated.timing(scale, { toValue: 1.15, duration: 100, useNativeDriver: true }),
+            Animated.timing(scale, { toValue: 1, duration: 120, useNativeDriver: true }),
+        ]).start();
+    };
+
+    return (
+        <Animated.View style={{ transform: [{ scale }] }}>
+            <RoundButton
+                icon={liked ? 'heart' : 'heart-outline'}
+                color={liked ? LIKED_COLOR : TEXT}
+                label={liked ? 'Unlike property' : 'Like property'}
+                onPress={press}
+            />
+        </Animated.View>
+    );
+});
+
+const SaveButton = memo(function SaveButton({ property }) {
+    const isSaved = useIsSaved(property._id);
+
+    return (
+        <RoundButton
+            icon={isSaved ? 'bookmark' : 'bookmark-outline'}
+            color={isSaved ? colors.primary : TEXT}
+            label={isSaved ? 'Remove from saved' : 'Save property'}
+            onPress={() => toggleSaved(property._id, property)}
+        />
+    );
+});
+
+const BottomBar = ({ property, bottom }) => {
+    const sold = property.status === 'Sold';
+    const phone = present(property.phone);
+    const callOff = sold || !phone;
+
+    const call = () => Linking.openURL(`tel:${phone}`).catch(() => Alert.alert('Could not start the call', phone));
+
+    return (
+        <View style={[styles.bar, { paddingBottom: bottom + spacing.md }]}>
+            {sold && <Text style={styles.sold} maxFontSizeMultiplier={1.4}>This property is sold</Text>}
+            <View style={styles.buttons}>
+                <Pressable
+                    style={({ pressed }) => [styles.button, styles.message, sold && styles.off, pressed && styles.pressed]}
+                    onPress={() => handleMessageOwner(property)}
+                    disabled={sold}
+                    accessibilityRole="button"
+                    accessibilityState={{ disabled: sold }}
+                >
+                    <Ionicons name="chatbubble-outline" size={19} color={colors.primary} />
+                    <Text style={[styles.buttonText, styles.messageText]} maxFontSizeMultiplier={1.3}>Message</Text>
+                </Pressable>
+                <Pressable
+                    style={({ pressed }) => [styles.button, styles.call, callOff && styles.off, pressed && styles.pressed]}
+                    onPress={call}
+                    disabled={callOff}
+                    accessibilityRole="button"
+                    accessibilityState={{ disabled: callOff }}
+                >
+                    <Ionicons name="call-outline" size={19} color="#FFFFFF" />
+                    <Text style={[styles.buttonText, styles.callText]} maxFontSizeMultiplier={1.3}>Call</Text>
+                </Pressable>
+            </View>
+        </View>
+    );
+};
 
 const PropertyDetails = () => {
     const { id } = useLocalSearchParams();
     const router = useRouter();
-    const [property, setProperty] = useState(null);
-    const [loading, setLoading] = useState(true);
-    const [activeImage, setActiveImage] = useState(0);
+    const insets = useSafeAreaInsets();
+    const [result, setResult] = useState({ id: null, property: null, error: null });
+    const [scrolled, setScrolled] = useState(false); // past the photo
+    const viewed = useRef(null); // id whose view has been counted
 
-    const fetchData = async () => {
+    const current = result.id === id;
+    const property = current ? result.property : null;
+    const failure = current ? result.error : null;
+
+    const summaryList = useMemo(() => (property ? [property] : []), [property]);
+    useLikeSummary(summaryList);
+
+    useEffect(() => { loadSaved(); }, []);
+
+    const load = useCallback(async () => {
+        setResult({ id, property: null, error: null });
+        let config;
         try {
-            const token = await AsyncStorage.getItem('userToken');
-            const headers = { Authorization: `Bearer ${token}` };
-
-            // 1. Fetch Property Details
-            const res = await axios.get(`${BASE_URL}/property/${id}`, { headers });
-            setProperty(res.data.data);
-
-            // 2. Track View API call
-            await axios.post(`${BASE_URL}/property/track-view`, { propertyId: id }, { headers });
-
+            config = await getAuthConfig();
+            if (!config) return logOut();
+            const response = await axios.get(`${BASE_URL}/property/${id}`, config);
+            if (!response.data?.data) throw new Error('Unexpected response');
+            setResult({ id, property: response.data.data, error: null });
         } catch (error) {
-            console.error("Error fetching details:", error);
-        } finally {
-            setLoading(false);
+            if (error.response?.status === 401) return logOut();
+            console.warn('Property details failed:', error.response?.status ?? error.message);
+            setResult({ id, property: null, error: error.response?.status === 404 ? 'missing' : 'failed' });
+            return;
         }
-    };
 
-    useEffect(() => { fetchData(); }, [id]);
+        // Counted once per opening, and a failure here never hides the property
+        if (viewed.current === id) return;
+        viewed.current = id;
+        try {
+            await axios.post(`${BASE_URL}/property/track-view`, { propertyId: id }, config);
+        } catch (error) {
+            console.warn('View tracking failed:', error.response?.status ?? error.message);
+        }
+    }, [id]);
 
-    if (loading) return <View style={styles.center}><ActivityIndicator size="large" color={PRIMARY_GREEN} /></View>;
-    if (!property) return <View style={styles.center}><Text>Property not found</Text></View>;
+    useEffect(() => { load(); }, [load]);
 
-    const InfoCard = ({ icon, label, value, mdi = false }) => (
-        <View style={styles.infoCard}>
-            {mdi ? <MaterialCommunityIcons name={icon} size={24} color={PRIMARY_GREEN} /> 
-                 : <Ionicons name={icon} size={24} color={PRIMARY_GREEN} />}
-            <Text style={styles.infoValue}>{value}</Text>
-            <Text style={styles.infoLabel}>{label}</Text>
-        </View>
-    );
-
-    const FeatureItem = ({ label, status }) => (
-        <View style={[styles.featureBadge, { opacity: status ? 1 : 0.4 }]}>
-            <Ionicons name={status ? "checkmark-circle" : "close-circle"} size={18} color={status ? PRIMARY_GREEN : "#666"} />
-            <Text style={[styles.featureText, { color: status ? "#333" : "#999" }]}>{label}</Text>
-        </View>
-    );
+    const images = property?.images?.filter(Boolean) ?? [];
+    const solid = scrolled || !!failure || (!!property && images.length === 0);
+    const goBack = () => (router.canGoBack() ? router.back() : router.replace('/'));
 
     return (
-        <View style={styles.container}>
-            <StatusBar barStyle="light-content" />
-            
-            <ScrollView showsVerticalScrollIndicator={false}>
-                {/* Image Slider Section */}
-                <View style={styles.imageHeader}>
-                    <ScrollView 
-                        horizontal pagingEnabled 
-                        showsHorizontalScrollIndicator={false}
-                        onScroll={(e) => {
-                            const slide = Math.ceil(e.nativeEvent.contentOffset.x / e.nativeEvent.layoutMeasurement.width);
-                            if (slide !== activeImage) setActiveImage(slide);
+        <View style={styles.screen}>
+            {/* White icons over a photo, dark ones over white */}
+            <StatusBar style={solid || !property ? 'dark' : 'light'} />
+
+            {failure ? (
+                <View style={[styles.state, { paddingTop: insets.top + BAR_HEIGHT }]}>
+                    <MessageState
+                        icon={failure === 'missing' ? 'home-outline' : 'cloud-offline-outline'}
+                        title={failure === 'missing' ? 'Property not found' : 'Could not load this property'}
+                        message={failure === 'missing' ? 'It may have been removed.' : 'Check your connection and try again.'}
+                        actionLabel={failure === 'missing' ? undefined : 'Retry'}
+                        onAction={load}
+                    />
+                </View>
+            ) : !property ? (
+                <Skeleton />
+            ) : (
+                <>
+                    <ScrollView
+                        showsVerticalScrollIndicator={false}
+                        scrollEventThrottle={16}
+                        onScroll={(event) => {
+                            const past = event.nativeEvent.contentOffset.y > PHOTO_HEIGHT - insets.top - BAR_HEIGHT;
+                            if (past !== scrolled) setScrolled(past);
                         }}
                     >
-                        {property.images.map((img, index) => (
-                            <Image key={index} source={{ uri: img }} style={styles.mainImage} />
-                        ))}
+                        <PhotoGallery images={images} />
+                        <Summary property={property} />
+                        <Overview property={property} />
+                        <Description text={property.desc} />
+                        <Amenities property={property} />
+                        <Location property={property} />
+                        <ListedBy owner={property.createdBy} />
                     </ScrollView>
-                    
-                    {/* Back Button Overlay */}
-                    <TouchableOpacity style={styles.backBtn} onPress={() => router.back()}>
-                        <Ionicons name="arrow-back" size={24} color="black" />
-                    </TouchableOpacity>
+                    <BottomBar property={property} bottom={insets.bottom} />
+                </>
+            )}
 
-                    {/* Image Counter Badge */}
-                    <View style={styles.imageCounter}>
-                        <Text style={styles.counterText}>{activeImage + 1} / {property.images.length}</Text>
+            <View style={[styles.top, { paddingTop: insets.top + spacing.sm }, solid && property && styles.topSolid]} pointerEvents="box-none">
+                <RoundButton icon="arrow-back" label="Go back" onPress={goBack} />
+                {!!property && (
+                    <View style={styles.actions}>
+                        <LikeButton property={property} />
+                        <SaveButton property={property} />
                     </View>
-                </View>
-
-                <View style={styles.contentContainer}>
-                    {/* Header Info */}
-                    <View style={styles.headerInfo}>
-                        <View style={styles.purposeTag}><Text style={styles.purposeText}>{property.purpose}</Text></View>
-                        <Text style={styles.priceText}>Rs. {property.price.toLocaleString()}</Text>
-                        <Text style={styles.titleText}>{property.title}</Text>
-                        <View style={styles.locationRow}>
-                            <Ionicons name="location" size={18} color={PRIMARY_GREEN} />
-                            <Text style={styles.locationText}>{property.address}, {property.city}</Text>
-                        </View>
-                    </View>
-
-                    {/* Quick Stats Grid */}
-                    <View style={styles.statsGrid}>
-                        <InfoCard icon="bed-double-outline" label="Bedrooms" value={property.bedrooms} mdi />
-                        <InfoCard icon="shower" label="Bathrooms" value={property.bathrooms} mdi />
-                        <InfoCard icon="arrow-expand-all" label={property.sizePostfix} value={property.areaSize} mdi />
-                        <InfoCard icon="car" label="Parking" value={property.parking || 0} mdi />
-                    </View>
-
-                    {/* Description */}
-                    <View style={styles.section}>
-                        <Text style={styles.sectionTitle}>Description</Text>
-                        <Text style={styles.descText}>{property.desc}</Text>
-                    </View>
-
-                    {/* Amenities & Features */}
-                    <View style={styles.section}>
-                        <Text style={styles.sectionTitle}>Utilities & Features</Text>
-                        <View style={styles.featuresGrid}>
-                            <FeatureItem label="Electricity" status={property.utilities.electricity} />
-                            <FeatureItem label="Gas" status={property.utilities.gas} />
-                            <FeatureItem label="Water" status={property.utilities.water} />
-                            <FeatureItem label="CCTV" status={property.security.cctv} />
-                            <FeatureItem label="Guard" status={property.security.guard} />
-                            <FeatureItem label="Garden" status={property.extraFeatures.garden} />
-                            <FeatureItem label="Pool" status={property.extraFeatures.swimmingPool} />
-                            <FeatureItem label="Gym" status={property.extraFeatures.gym} />
-                        </View>
-                    </View>
-
-                    {/* Owner Info */}
-                    <View style={styles.ownerCard}>
-                        <View style={styles.ownerInfo}>
-                            <View style={styles.avatar}><Text style={styles.avatarText}>{property.createdBy.username[0]}</Text></View>
-                            <View>
-                                <Text style={styles.ownerName}>{property.createdBy.username}</Text>
-                                <Text style={styles.ownerRole}>Property Owner</Text>
-                            </View>
-                        </View>
-                        <TouchableOpacity 
-                            style={styles.callBtn} 
-                            onPress={() => Linking.openURL(`tel:${property.phone}`)}
-                        >
-                            <Ionicons name="call" size={20} color="white" />
-                        </TouchableOpacity>
-                    </View>
-                </View>
-            </ScrollView>
-            
-            {/* Bottom Floating Action */}
-            <View style={styles.bottomBar}>
-                {/* <TouchableOpacity style={styles.whatsappBtn} onPress={() => Linking.openURL(`whatsapp://send?phone=${property.phone}`)}>
-                    <MaterialCommunityIcons name="whatsapp" size={24} color="white" />
-                    <Text style={styles.btnText}>WhatsApp</Text>
-                </TouchableOpacity>
-                <TouchableOpacity style={styles.bookBtn}>
-                    <Text style={styles.btnText}>Book Visit</Text>
-                </TouchableOpacity> */}
+                )}
             </View>
         </View>
     );
 };
 
 const styles = StyleSheet.create({
-    container: { flex: 1, backgroundColor: '#FFF' },
-    center: { flex: 1, justifyContent: 'center', alignItems: 'center' },
-    imageHeader: { height: 350, position: 'relative' },
-    mainImage: { width: width, height: 350, resizeMode: 'cover' },
-    backBtn: { 
-        position: 'absolute', top: 50, left: 20, width: 45, height: 45, 
-        backgroundColor: 'rgba(255,255,255,0.8)', borderRadius: 15, 
-        justifyContent: 'center', alignItems: 'center', zIndex: 10 
+    screen: { flex: 1, backgroundColor: '#FFFFFF' },
+    state: { paddingHorizontal: spacing.lg },
+    top: {
+        position: 'absolute', top: 0, left: 0, right: 0, flexDirection: 'row', justifyContent: 'space-between',
+        paddingHorizontal: spacing.lg, paddingBottom: spacing.sm, borderBottomWidth: 1, borderBottomColor: 'transparent',
     },
-    imageCounter: {
-        position: 'absolute', bottom: 20, right: 20, 
-        backgroundColor: 'rgba(0,0,0,0.6)', paddingHorizontal: 12, 
-        paddingVertical: 6, borderRadius: 20
+    topSolid: { backgroundColor: '#FFFFFF', borderBottomColor: DIVIDER },
+    actions: { flexDirection: 'row', gap: spacing.md },
+    round: {
+        width: 42, height: 42, borderRadius: 21, backgroundColor: '#FFFFFF', borderWidth: 1, borderColor: DIVIDER,
+        alignItems: 'center', justifyContent: 'center',
     },
-    counterText: { color: 'white', fontWeight: 'bold', fontSize: 12 },
-    contentContainer: { 
-        padding: 20, borderTopLeftRadius: 30, borderTopRightRadius: 30, 
-        backgroundColor: '#FFF', marginTop: 30 
+    pressed: { opacity: 0.75 },
+    bar: {
+        paddingHorizontal: spacing.lg, paddingTop: spacing.md, gap: spacing.sm,
+        backgroundColor: '#FFFFFF', borderTopWidth: 1, borderTopColor: DIVIDER,
     },
-    headerInfo: { marginBottom: 20 },
-    purposeTag: { 
-        backgroundColor: '#E8F5E9', alignSelf: 'flex-start', 
-        paddingHorizontal: 12, paddingVertical: 4, borderRadius: 8, marginBottom: 10 
+    sold: { textAlign: 'center', fontSize: 13, color: SECONDARY },
+    buttons: { flexDirection: 'row', gap: spacing.md },
+    button: {
+        flex: 1, minHeight: 52, borderRadius: 14, borderWidth: 1.5, borderColor: colors.primary,
+        flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: spacing.sm,
     },
-    purposeText: { color: PRIMARY_GREEN, fontWeight: 'bold', fontSize: 12, textTransform: 'uppercase' },
-    priceText: { fontSize: 28, fontWeight: '900', color: PRIMARY_GREEN },
-    titleText: { fontSize: 22, fontWeight: '700', color: '#1A1A1A', marginVertical: 5 },
-    locationRow: { flexDirection: 'row', alignItems: 'center', marginTop: 5 },
-    locationText: { color: '#666', marginLeft: 5, fontSize: 14 },
-    statsGrid: { 
-        flexDirection: 'row', justifyContent: 'space-between', 
-        backgroundColor: '#F8FAF8', padding: 15, borderRadius: 20, marginVertical: 10 
-    },
-    infoCard: { alignItems: 'center', flex: 1 },
-    infoValue: { fontSize: 16, fontWeight: '800', color: '#333', marginTop: 5 },
-    infoLabel: { fontSize: 11, color: '#888', marginTop: 2 },
-    section: { marginVertical: 15 },
-    sectionTitle: { fontSize: 18, fontWeight: '800', color: '#1A1A1A', marginBottom: 10 },
-    descText: { fontSize: 15, color: '#555', lineHeight: 22 },
-    featuresGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
-    featureBadge: { 
-        flexDirection: 'row', alignItems: 'center', gap: 6, 
-        paddingHorizontal: 12, paddingVertical: 8, borderRadius: 12, 
-        backgroundColor: '#F8FAF8', borderWidth: 1, borderColor: '#EEE' 
-    },
-    featureText: { fontSize: 13, fontWeight: '600' },
-    ownerCard: { 
-        flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center',
-        padding: 15, backgroundColor: '#F8FAF8', borderRadius: 20, marginTop: 10, marginBottom: 40
-    },
-    ownerInfo: { flexDirection: 'row', alignItems: 'center', gap: 12 },
-    avatar: { width: 50, height: 50, borderRadius: 25, backgroundColor: PRIMARY_GREEN, justifyContent: 'center', alignItems: 'center' },
-    avatarText: { color: 'white', fontSize: 20, fontWeight: 'bold' },
-    ownerName: { fontSize: 16, fontWeight: '700', color: '#333' },
-    ownerRole: { fontSize: 12, color: '#777' },
-    callBtn: { width: 45, height: 45, borderRadius: 22, backgroundColor: PRIMARY_GREEN, justifyContent: 'center', alignItems: 'center' },
-    bottomBar: { 
-        position: 'absolute', bottom: 0, width: width, backgroundColor: 'white', 
-        height: 40, flexDirection: 'row', gap: 15, borderTopWidth: 1, borderColor: '#EEE' 
-    },
-    whatsappBtn: { 
-        flex: 1, backgroundColor: '#25D366', flexDirection: 'row', 
-        justifyContent: 'center', alignItems: 'center', gap: 8, padding: 15, borderRadius: 15 
-    },
-    bookBtn: { flex: 1, backgroundColor: PRIMARY_GREEN, justifyContent: 'center', alignItems: 'center', padding: 15, borderRadius: 15 },
-    btnText: { color: 'white', fontWeight: 'bold', fontSize: 16 }
+    message: { backgroundColor: '#FFFFFF' },
+    call: { backgroundColor: colors.primary },
+    off: { opacity: 0.4 },
+    buttonText: { fontSize: 16, fontWeight: '700' },
+    messageText: { color: colors.primary },
+    callText: { color: '#FFFFFF' },
 });
 
 export default PropertyDetails;

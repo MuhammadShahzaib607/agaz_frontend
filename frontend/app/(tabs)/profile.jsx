@@ -14,6 +14,7 @@ import MenuSection from '../../components/profile/MenuSection';
 import ProfileSkeleton from '../../components/profile/ProfileSkeleton';
 import UserCard from '../../components/profile/UserCard';
 import useProfile from '../../components/profile/useProfile';
+import { clearSession } from '../../components/sync/toggleSync';
 
 const ProfileScreen = () => {
     const router = useRouter();
@@ -40,6 +41,7 @@ const ProfileScreen = () => {
     const logout = async () => {
         cancel();
         await AsyncStorage.clear();
+        clearSession();
         goToLogin();
     };
 
@@ -55,7 +57,8 @@ const ProfileScreen = () => {
             { label: 'My Listings', icon: 'business-outline', onPress: () => router.push('/userProperties') },
             { label: 'Post a Property', icon: 'add-circle-outline', onPress: () => router.push('/listProperty') },
         ]),
-        { label: 'Saved Properties', icon: 'heart-outline', onPress: () => router.push('/savedProperties') },
+        { label: 'Saved Properties', icon: 'bookmark-outline', onPress: () => router.push({ pathname: '/savedProperties', params: { tab: 'saved' } }) },
+        { label: 'Liked Properties', icon: 'heart-outline', onPress: () => router.push({ pathname: '/savedProperties', params: { tab: 'liked' } }) },
     ];
 
     const version = Constants.expoConfig?.version;

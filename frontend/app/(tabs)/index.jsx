@@ -19,7 +19,8 @@ import SearchBar, { RecentSearches } from '../../components/home/SearchBar';
 import { MessageState, PostBanner, SectionHeader, SkeletonCard } from '../../components/home/Sections';
 import { colors, spacing } from '../../components/home/theme';
 import usePropertyList from '../../components/home/usePropertyList';
-import useSavedProperties from '../../components/home/useSavedProperties';
+import { loadSaved } from '../../components/home/useSavedProperties';
+import { useLikeSummary } from '../../components/likes/likesStore';
 
 const MAX_RECENT_SEARCHES = 8;
 
@@ -109,7 +110,9 @@ const Home = () => {
     const featured = usePropertyList(fetchFeatured);
     const explore = usePropertyList(exploreRequest);
     const search = usePropertyList(searchRequest);
-    const { savedIds, loadSaved, toggleSaved } = useSavedProperties();
+    useLikeSummary(featured.items);
+    useLikeSummary(explore.items);
+    useLikeSummary(search.items);
 
     const reloadAll = (options) => Promise.all([
         loadUser(),
@@ -131,7 +134,7 @@ const Home = () => {
             loadUser();
             loadSaved();
         }
-    }, [loadUser, loadSaved]));
+    }, [loadUser]));
 
     useEffect(() => {
         let wasOffline = false;
@@ -206,14 +209,12 @@ const Home = () => {
         reloadRef.current();
     };
 
-    const openDetails = (id) => router.push({ pathname: '/propertyDetails', params: { id } });
+    const openDetails = useCallback((id) => router.push({ pathname: '/propertyDetails', params: { id } }), [router]);
 
     const renderCard = (property, layout) => (
         <PropertyCard
             property={property}
             layout={layout}
-            isSaved={savedIds.has(property._id)}
-            onToggleSave={toggleSaved}
             onPress={openDetails}
         />
     );
@@ -364,7 +365,6 @@ const Home = () => {
                 data={list.status === 'ready' ? list.items : []}
                 keyExtractor={(property) => property._id}
                 renderItem={({ item }) => renderCard(item, 'list')}
-                extraData={savedIds}
                 ItemSeparatorComponent={Separator}
                 ListHeaderComponent={header}
                 ListEmptyComponent={empty}

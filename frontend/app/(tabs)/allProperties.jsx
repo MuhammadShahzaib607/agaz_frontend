@@ -18,7 +18,8 @@ import PropertyCard from '../../components/home/PropertyCard';
 import SearchBar from '../../components/home/SearchBar';
 import { MessageState, SkeletonCard } from '../../components/home/Sections';
 import { colors, spacing } from '../../components/home/theme';
-import useSavedProperties from '../../components/home/useSavedProperties';
+import { loadSaved } from '../../components/home/useSavedProperties';
+import { useLikeSummary } from '../../components/likes/likesStore';
 
 const PURPOSES = [
     { label: 'All', value: '' },
@@ -47,9 +48,11 @@ const AllProperties = () => {
 
     const { request, forgetSearch } = useExploreRequest(filters, search);
     const list = usePagedProperties(request, goToLogin);
-    const { savedIds, loadSaved, toggleSaved } = useSavedProperties();
+    useLikeSummary(list.items);
 
-    useFocusEffect(useCallback(() => { loadSaved(); }, [loadSaved]));
+    useFocusEffect(useCallback(() => { loadSaved(); }, []));
+
+    const openDetails = useCallback((id) => router.push({ pathname: '/propertyDetails', params: { id } }), [router]);
 
     const toTop = () => listRef.current?.scrollToOffset({ offset: 0, animated: false });
 
@@ -259,12 +262,9 @@ const AllProperties = () => {
                 renderItem={({ item }) => (
                     <PropertyCard
                         property={item}
-                        isSaved={savedIds.has(item._id)}
-                        onToggleSave={toggleSaved}
-                        onPress={(id) => router.push({ pathname: '/propertyDetails', params: { id } })}
+                        onPress={openDetails}
                     />
                 )}
-                extraData={savedIds}
                 ItemSeparatorComponent={Separator}
                 ListHeaderComponent={header}
                 ListEmptyComponent={empty}

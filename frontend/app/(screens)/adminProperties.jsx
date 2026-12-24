@@ -19,6 +19,7 @@ import useAdminProperties from '../../components/admin/useAdminProperties';
 import Chip from '../../components/explore/Chip';
 import { MessageState } from '../../components/home/Sections';
 import { colors, spacing } from '../../components/home/theme';
+import { useLikeSummary } from '../../components/likes/likesStore';
 
 const MESSAGES = {
     isVerified: { true: 'Property verified', false: 'Property unverified' },
@@ -48,6 +49,7 @@ const AdminProperties = () => {
     const goHome = useCallback(() => router.dismissTo('/'), [router]);
 
     const { allowed, items, error, busy, load, setFlag, remove, getPhone } = useAdminProperties(goToLogin, goHome);
+    useLikeSummary(items);
 
     // Decided once, from the first complete load
     if (items && initialFilter === null) {

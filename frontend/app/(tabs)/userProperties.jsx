@@ -13,6 +13,7 @@ import ListingCard from '../../components/listings/ListingCard';
 import ListingSkeleton from '../../components/listings/ListingSkeleton';
 import SummaryCards from '../../components/listings/SummaryCards';
 import useMyListings from '../../components/listings/useMyListings';
+import { useLikeSummary } from '../../components/likes/likesStore';
 
 const EMPTY_FILTER_TITLES = {
     Verified: 'No verified listings yet',
@@ -33,6 +34,7 @@ const UserProperties = () => {
     }, [router]);
 
     const { items, error, deletingIds, load, remove } = useMyListings(goToLogin);
+    useLikeSummary(items);
 
     // Runs on first open and every time the tab (or the edit screen) is left and returned to
     useFocusEffect(useCallback(() => { load(); }, [load]));

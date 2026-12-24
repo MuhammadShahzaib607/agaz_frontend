@@ -96,7 +96,7 @@ const PropertyList = ({ data, refreshTrigger, setRefreshTrigger }) => {
                             <ActivityIndicator size="small" color={PRIMARY_GREEN} />
                         ) : (
                             <Ionicons 
-                                name={isSaved ? "heart" : "heart-outline"} 
+                                name={isSaved ? "bookmark" : "bookmark-outline"} 
                                 size={24} 
                                 color={isSaved ? "red" : PRIMARY_GREEN} 
                             />

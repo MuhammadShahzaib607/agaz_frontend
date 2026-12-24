@@ -1,9 +1,11 @@
-import React from 'react';
+import React, { memo } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
+import PropertyStats from '../likes/PropertyStats';
 import CoverImage from './CoverImage';
 import { formatPrice } from './formatPrice';
 import { colors, radius, shadow, spacing } from './theme';
+import { toggleSaved, useIsSaved } from './useSavedProperties';
 
 export const FEATURED_CARD_WIDTH = 280;
 
@@ -14,8 +16,24 @@ const Spec = ({ icon, text }) => (
     </View>
 );
 
+// Subscribes by itself, so a tap re-renders only this button
+const SaveButton = memo(function SaveButton({ property }) {
+    const isSaved = useIsSaved(property._id);
+
+    return (
+        <Pressable
+            style={styles.save}
+            onPress={() => toggleSaved(property._id, property)}
+            accessibilityRole="button"
+            accessibilityLabel={isSaved ? 'Remove from saved' : 'Save property'}
+        >
+            <Ionicons name={isSaved ? 'bookmark' : 'bookmark-outline'} size={22} color={isSaved ? colors.primary : colors.text} />
+        </Pressable>
+    );
+});
+
 // layout: "list" (full width) or "featured" (fixed width, for horizontal scrolling)
-const PropertyCard = ({ property, layout = 'list', isSaved, onToggleSave, onPress }) => {
+const PropertyCard = ({ property, layout = 'list', onPress }) => {
     const location = [property.address, property.city].filter(Boolean).join(', ');
     const { bedrooms, bathrooms, areaSize, sizePostfix } = property;
     const featured = layout === 'featured';
@@ -67,15 +85,10 @@ const PropertyCard = ({ property, layout = 'list', isSaved, onToggleSave, onPres
                 </View>
             </Pressable>
 
-            {/* Sibling of the card button so tapping the heart never opens details */}
-            <Pressable
-                style={styles.heart}
-                onPress={() => onToggleSave(property._id)}
-                accessibilityRole="button"
-                accessibilityLabel={isSaved ? 'Remove from saved' : 'Save property'}
-            >
-                <Ionicons name={isSaved ? 'heart' : 'heart-outline'} size={22} color={isSaved ? colors.saved : colors.text} />
-            </Pressable>
+            {/* Siblings of the card button so tapping them never opens details */}
+            <PropertyStats property={property} views={property.totalViews} style={styles.stats} />
+
+            <SaveButton property={property} />
         </View>
     );
 };
@@ -98,12 +111,13 @@ const styles = StyleSheet.create({
         backgroundColor: colors.primary, paddingHorizontal: spacing.md, paddingVertical: spacing.xs, borderRadius: radius.pill,
     },
     verifiedText: { fontSize: 13, fontWeight: '700', color: '#FFFFFF' },
-    heart: {
+    save: {
         position: 'absolute', top: spacing.sm, right: spacing.sm,
         width: 44, height: 44, borderRadius: 22, backgroundColor: 'rgba(255, 255, 255, 0.94)',
         alignItems: 'center', justifyContent: 'center',
     },
-    content: { padding: spacing.md, gap: spacing.xs },
+    content: { padding: spacing.md, paddingBottom: 0, gap: spacing.xs },
+    stats: { paddingHorizontal: spacing.md },
     price: { fontSize: 18, fontWeight: '800', color: colors.text },
     title: { fontSize: 15, lineHeight: 20, color: colors.text },
     location: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs },
@@ -113,4 +127,4 @@ const styles = StyleSheet.create({
     specText: { fontSize: 13, color: colors.textSecondary },
 });
 
-export default PropertyCard;
+export default memo(PropertyCard);

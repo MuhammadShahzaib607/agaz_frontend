@@ -3,6 +3,7 @@ import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-nati
 import { Ionicons } from '@expo/vector-icons';
 import moment from 'moment';
 import CoverImage from '../home/CoverImage';
+import PropertyStats from '../likes/PropertyStats';
 import { formatPrice } from '../home/formatPrice';
 import { colors, radius, spacing } from '../home/theme';
 
@@ -31,7 +32,7 @@ const Button = ({ label, icon, solid, color = colors.primary, busy, disabled, on
 };
 
 const AdminCard = ({ property, verifying, featuring, deleting, onOpen, onVerify, onFeature, onMenu }) => {
-    const { bedrooms, bathrooms, areaSize, sizePostfix, createdAt, totalViews, purpose } = property;
+    const { bedrooms, bathrooms, areaSize, sizePostfix, createdAt, purpose } = property;
     const verified = property.isVerified === true;
     const featured = property.isFeatured === true;
     const owner = property.createdBy?.username || 'Unknown owner';
@@ -42,10 +43,7 @@ const AdminCard = ({ property, verifying, featuring, deleting, onOpen, onVerify,
         Number(bathrooms) > 0 && `${bathrooms} Baths`,
     ].filter(Boolean).join('  ·  ');
     const posted = createdAt && moment(new Date(createdAt));
-    const meta = [
-        posted && posted.isValid() && posted.format('D MMM YYYY'),
-        totalViews !== undefined && `${totalViews} ${totalViews === 1 ? 'view' : 'views'}`,
-    ].filter(Boolean).join('  ·  ');
+    const meta = posted && posted.isValid() ? posted.format('D MMM YYYY') : '';
 
     return (
         <View style={styles.card}>
@@ -95,6 +93,8 @@ const AdminCard = ({ property, verifying, featuring, deleting, onOpen, onVerify,
                     </View>
                 )}
             </View>
+
+            <PropertyStats property={property} views={property.totalViews} />
 
             <View style={styles.actions}>
                 <Button

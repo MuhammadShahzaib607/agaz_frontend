@@ -7,6 +7,7 @@ import {
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import axios from 'axios';
 import { BASE_URL } from '../utils/constants';
+import { clearSession } from '../../components/sync/toggleSync';
 import { useRouter } from 'expo-router';
 // GOOGLE-AUTH-DISABLED (temporary) import { Ionicons, FontAwesome } from '@expo/vector-icons';
 import { Ionicons } from '@expo/vector-icons'; 
@@ -29,6 +30,7 @@ const LoginScreen = () => {
         //     webClientId: '731604709070-l0rl36pfdte4uh37qrhq1ai60id7v89r.apps.googleusercontent.com',
         //     offlineAccess: true,
         // });
+        clearSession();
         checkToken();
     }, []);
 
@@ -55,6 +57,7 @@ const LoginScreen = () => {
             if (response.data.success) {
                 const token = response.data.data.token;
                 await AsyncStorage.setItem('userToken', token);
+                clearSession(); // nothing from an earlier user may carry over
                 router.push("/");
             }
         } catch (error) {

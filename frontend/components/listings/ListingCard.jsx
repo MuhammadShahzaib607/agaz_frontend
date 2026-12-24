@@ -3,6 +3,7 @@ import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-nati
 import { Ionicons } from '@expo/vector-icons';
 import moment from 'moment';
 import CoverImage from '../home/CoverImage';
+import PropertyStats from '../likes/PropertyStats';
 import { formatPrice } from '../home/formatPrice';
 import { colors, radius, spacing } from '../home/theme';
 
@@ -13,7 +14,7 @@ const STATUS_COLORS = {
 };
 
 const ListingCard = ({ property, isDeleting, onPress, onMenu }) => {
-    const { bedrooms, bathrooms, areaSize, sizePostfix, totalViews, createdAt, status, purpose } = property;
+    const { bedrooms, bathrooms, areaSize, sizePostfix, createdAt, status, purpose } = property;
     const location = [property.address, property.city].filter(Boolean).join(', ');
     const verified = property.isVerified === true;
     const specs = [
@@ -21,10 +22,7 @@ const ListingCard = ({ property, isDeleting, onPress, onMenu }) => {
         Number(bedrooms) > 0 && `${bedrooms} Beds`,
         Number(bathrooms) > 0 && `${bathrooms} Baths`,
     ].filter(Boolean).join('  ·  ');
-    const stats = [
-        totalViews !== undefined && `${totalViews} ${totalViews === 1 ? 'view' : 'views'}`,
-        !!createdAt && moment(createdAt).format('D MMM YYYY'),
-    ].filter(Boolean).join('  ·  ');
+    const posted = createdAt ? moment(createdAt).format('D MMM YYYY') : '';
 
     return (
         <View style={[styles.card, isDeleting && styles.deleting]}>
@@ -35,7 +33,7 @@ const ListingCard = ({ property, isDeleting, onPress, onMenu }) => {
                 accessibilityRole="button"
                 accessibilityLabel={[
                     property.title, formatPrice(property.price), purpose, location, specs,
-                    verified ? 'Verified' : 'Unverified', status, stats,
+                    verified ? 'Verified' : 'Unverified', status, posted,
                 ].filter(Boolean).join(', ')}
             >
                 <View style={styles.main}>
@@ -81,11 +79,13 @@ const ListingCard = ({ property, isDeleting, onPress, onMenu }) => {
                             </Text>
                         )}
                     </View>
-                    {!!stats && <Text style={styles.stats}>{stats}</Text>}
+                    {!!posted && <Text style={styles.posted}>{posted}</Text>}
                 </View>
             </Pressable>
 
-            {/* Sibling of the card button so tapping the menu never opens details */}
+            {/* Siblings of the card button so tapping them never opens details */}
+            <PropertyStats property={property} views={property.totalViews} style={styles.likes} />
+
             {isDeleting ? (
                 <View style={styles.menu} accessible accessibilityLabel="Deleting">
                     <ActivityIndicator size="small" color={colors.danger} />
@@ -110,7 +110,8 @@ const styles = StyleSheet.create({
         boxShadow: '0px 1px 6px rgba(0, 0, 0, 0.04)',
     },
     deleting: { opacity: 0.6 },
-    body: { padding: spacing.md },
+    body: { padding: spacing.md, paddingBottom: 0 },
+    likes: { paddingHorizontal: spacing.md },
     pressed: { opacity: 0.85 },
     main: { flexDirection: 'row', gap: spacing.md },
     imageBox: { width: 110, height: 120, borderRadius: 12, overflow: 'hidden', backgroundColor: colors.placeholder },
@@ -133,7 +134,7 @@ const styles = StyleSheet.create({
     footerLeft: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: spacing.md },
     verification: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs },
     footerLabel: { fontSize: 12, fontWeight: '600' },
-    stats: { fontSize: 11, color: '#999999' },
+    posted: { fontSize: 11, color: '#999999' },
     menu: { position: 'absolute', top: 0, right: 0, width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
 });
 

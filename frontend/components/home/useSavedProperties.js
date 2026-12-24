@@ -1,48 +1,15 @@
-import { useCallback, useRef, useState } from 'react';
-import { Alert } from 'react-native';
+import { useEffect, useSyncExternalStore } from 'react';
 import axios from 'axios';
 import { BASE_URL } from '../../app/utils/constants';
+import { createToggle, stamp } from '../sync/toggleSync';
 import { getAuthConfig } from './api';
 
-// Favourite ids for the hearts. Toggling never reloads a property list.
-export default function useSavedProperties() {
-    const [savedIds, setSavedIds] = useState(() => new Set());
-    // id -> wanted state, while its save/unsave request is still running
-    const pending = useRef(new Map());
+// Saved (bookmarked) properties, shared by every screen.
 
-    const mark = useCallback((id, saved) => {
-        setSavedIds((previous) => {
-            const next = new Set(previous);
-            if (saved) next.add(id);
-            else next.delete(id);
-            return next;
-        });
-    }, []);
-
-    const loadSaved = useCallback(async () => {
+const saved = createToggle({
+    errorTitle: 'Could not update saved properties',
+    send: async (id, save, config) => {
         try {
-            const config = await getAuthConfig();
-            if (!config) return;
-            const response = await axios.get(`${BASE_URL}/property/my-favorites`, config);
-            if (!response.data.success) return;
-
-            const ids = new Set(response.data.data.filter(Boolean).map((property) => property._id));
-            pending.current.forEach((saved, id) => (saved ? ids.add(id) : ids.delete(id)));
-            setSavedIds(ids);
-        } catch (error) {
-            console.warn('Saved properties failed:', error.message);
-        }
-    }, []);
-
-    const toggleSaved = useCallback(async (id) => {
-        if (pending.current.has(id)) return;
-
-        const save = !savedIds.has(id);
-        pending.current.set(id, save);
-        mark(id, save);
-
-        try {
-            const config = await getAuthConfig();
             const response = await axios.put(
                 `${BASE_URL}/property/${save ? 'save' : 'unsave'}`,
                 { propertyId: id },
@@ -50,13 +17,54 @@ export default function useSavedProperties() {
             );
             if (response.data?.success === false) throw new Error(response.data.message);
         } catch (error) {
-            console.warn('Save toggle failed:', error.message);
-            mark(id, !save);
-            Alert.alert('Could not update saved properties', 'Please check your connection and try again.');
-        } finally {
-            pending.current.delete(id);
+            // "Already in your saved list" or "not found in your saved list":
+            // the server is already in the wanted state
+            const status = error.response?.status;
+            const done = (status === 400 || status === 404) && /saved list/i.test(error.response.data?.message);
+            if (!done) throw error;
         }
-    }, [savedIds, mark]);
+    },
+});
 
-    return { savedIds, loadSaved, toggleSaved };
-}
+export const toggleSaved = saved.toggle;
+export const restoreSaved = saved.restore;
+export const useSavedMembers = saved.useMembers;
+export const flushSaved = saved.flushAll;
+
+// Records a favourites response. `since` is the stamp() taken before the request.
+const applyFavourites = (properties, since) => {
+    const ids = new Set(properties.filter(Boolean).map((property) => property._id));
+    saved.entries().forEach(([id, record]) => {
+        if (record.on && !ids.has(id)) saved.apply(id, since, { on: false });
+    });
+    ids.forEach((id) => saved.apply(id, since, { on: true }));
+    saved.emit();
+};
+
+export const loadSaved = async () => {
+    try {
+        const config = await getAuthConfig();
+        if (!config) return;
+        const since = stamp();
+        const response = await axios.get(`${BASE_URL}/property/my-favorites`, config);
+        if (response.data.success) applyFavourites(response.data.data, since);
+    } catch (error) {
+        console.warn('Saved properties failed:', error.message);
+    }
+};
+
+// For the Saved screen, which shows the response itself. Waiting taps are sent
+// first, so the list already includes them. Errors are left to the caller.
+export const fetchSavedList = async () => {
+    await saved.settle();
+    const config = await getAuthConfig();
+    const since = stamp();
+    const response = await axios.get(`${BASE_URL}/property/my-favorites`, config ?? undefined);
+    if (response.data.success) applyFavourites(response.data.data, since);
+    return response;
+};
+
+export const useIsSaved = (id) => {
+    useEffect(() => () => saved.flush(id), [id]);
+    return useSyncExternalStore(saved.subscribe, () => !!saved.get(id)?.on, () => false);
+};
