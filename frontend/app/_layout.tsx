@@ -24,6 +24,8 @@ export default function RootLayout() {
         <Stack.Screen name="(screens)/editProperty" options={{ headerShown: false }} />
         <Stack.Screen name="(screens)/adminProperties" options={{ headerShown: false }} />
         <Stack.Screen name="(screens)/savedProperties" options={{ headerShown: false }} />
+        <Stack.Screen name="(screens)/areaConverter" options={{ headerShown: false }} />
+        <Stack.Screen name="(screens)/loanCalculator" options={{ headerShown: false }} />
         <Stack.Screen name="modal" options={{ presentation: 'modal', title: 'Modal' }} />
       </Stack>
       <StatusBar style="auto" />

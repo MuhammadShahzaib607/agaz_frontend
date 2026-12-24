@@ -1,9 +1,9 @@
-import React, { useCallback, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
     ActivityIndicator, BackHandler, FlatList, Keyboard, Pressable, RefreshControl, ScrollView,
     StyleSheet, Text, View,
 } from 'react-native';
-import { useFocusEffect, useRouter } from 'expo-router';
+import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -28,17 +28,38 @@ const PURPOSES = [
 ];
 const TYPES = ['House', 'Apartment', 'Plot', 'Commercial', 'Office'];
 
+// Filters asked for by the screen that opened Explore (city or budget on Home)
+const presetFilters = ({ city, minPrice, maxPrice, purpose }) => ({
+    ...EMPTY_FILTERS,
+    city: city ?? '',
+    minPrice: minPrice ?? '',
+    maxPrice: maxPrice ?? '',
+    purpose: purpose ?? '',
+});
+
 const AllProperties = () => {
     const router = useRouter();
     const insets = useSafeAreaInsets();
     const listRef = useRef(null);
     const inputRef = useRef(null);
 
-    const [filters, setFilters] = useState(EMPTY_FILTERS);
+    const params = useLocalSearchParams();
+    const [filters, setFilters] = useState(() => presetFilters(params));
+    const [applied, setApplied] = useState(params.at); // which opening the filters came from
     const [query, setQuery] = useState('');
     const [search, setSearch] = useState('');
     const [sheetOpen, setSheetOpen] = useState(false);
     const [refreshing, setRefreshing] = useState(false);
+
+    // Opened again with new params: they replace the filters and any search
+    if (params.at && params.at !== applied) {
+        setApplied(params.at);
+        setFilters(presetFilters(params));
+        setQuery('');
+        setSearch('');
+        setSheetOpen(false);
+    }
+    useEffect(() => { listRef.current?.scrollToOffset({ offset: 0, animated: false }); }, [applied]);
 
     const goToLogin = useCallback(() => {
         // Drop every screen first so no tab keeps this user's data

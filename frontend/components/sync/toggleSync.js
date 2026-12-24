@@ -2,6 +2,7 @@ import { useCallback, useMemo, useSyncExternalStore } from 'react';
 import { Alert, AppState } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { router } from 'expo-router';
+import { RECENT_KEY } from '../home/recentlyViewed';
 
 // Instant on/off buttons (like, save): the screen changes on the tap, the server
 // is told afterwards. Each property has the state the user wants (`on`) and the
@@ -35,6 +36,7 @@ export const clearSession = () => {
     session += 1;
     token = null;
     actions.forEach((action) => action.clear());
+    AsyncStorage.removeItem(RECENT_KEY);
 };
 
 export const logOut = async () => {

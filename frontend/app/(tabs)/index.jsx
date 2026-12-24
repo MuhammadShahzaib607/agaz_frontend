@@ -12,12 +12,14 @@ import axios from 'axios';
 import { BASE_URL } from '../utils/constants';
 import NoInternetScreen from '../components/NoInternetScreen';
 import { getAuthConfig } from '../../components/home/api';
+import { BrowseByBudget, BrowseByCity, QuickTools, RecentlyViewed } from '../../components/home/Discovery';
 import { CategoryChips, PurposeSwitch } from '../../components/home/Filters';
 import HomeHeader from '../../components/home/HomeHeader';
 import PropertyCard, { FEATURED_CARD_WIDTH } from '../../components/home/PropertyCard';
 import SearchBar, { RecentSearches } from '../../components/home/SearchBar';
 import { MessageState, PostBanner, SectionHeader, SkeletonCard } from '../../components/home/Sections';
 import { colors, spacing } from '../../components/home/theme';
+import useDiscovery from '../../components/home/useDiscovery';
 import usePropertyList from '../../components/home/usePropertyList';
 import { loadSaved } from '../../components/home/useSavedProperties';
 import { useLikeSummary } from '../../components/likes/likesStore';
@@ -113,10 +115,13 @@ const Home = () => {
     useLikeSummary(featured.items);
     useLikeSummary(explore.items);
     useLikeSummary(search.items);
+    // Loaded only after the main content, so Home opens as fast as before
+    const discovery = useDiscovery(featured.status !== 'loading' && explore.status !== 'loading');
 
     const reloadAll = (options) => Promise.all([
         loadUser(),
         loadSaved(),
+        discovery.reload(),
         ...(activeSearch ? [search.reload(options)] : [featured.reload(options), explore.reload(options)]),
     ]);
 
@@ -211,6 +216,9 @@ const Home = () => {
 
     const openDetails = useCallback((id) => router.push({ pathname: '/propertyDetails', params: { id } }), [router]);
 
+    // `at` makes Explore apply the same choice again after it was removed there
+    const explorePreset = (preset) => router.push({ pathname: '/allProperties', params: { ...preset, at: String(Date.now()) } });
+
     const renderCard = (property, layout) => (
         <PropertyCard
             property={property}
@@ -262,6 +270,8 @@ const Home = () => {
                         <CategoryChips value={category} onChange={setCategory} />
                     </View>
 
+                    <QuickTools onOpen={(route) => router.push(route)} />
+
                     {showFeatured && (
                         <>
                             <SectionHeader
@@ -301,6 +311,21 @@ const Home = () => {
                                 </ScrollView>
                             )}
                         </>
+                    )}
+
+                    {(discovery.cities.length > 0 || discovery.count > 0) && (
+                        <View style={styles.browse}>
+                            {discovery.cities.length > 0 && (
+                                <BrowseByCity
+                                    cities={discovery.cities}
+                                    showCounts={discovery.complete}
+                                    onSelect={(city) => explorePreset({ city })}
+                                />
+                            )}
+                            {discovery.count > 0 && (
+                                <BrowseByBudget rent={purpose === 'For Rent'} onSelect={explorePreset} />
+                            )}
+                        </View>
                     )}
 
                     <SectionHeader
@@ -368,7 +393,14 @@ const Home = () => {
                 ItemSeparatorComponent={Separator}
                 ListHeaderComponent={header}
                 ListEmptyComponent={empty}
-                ListFooterComponent={activeSearch ? null : <PostBanner onPress={() => router.push('/listProperty')} />}
+                ListFooterComponent={activeSearch ? null : (
+                    <>
+                        {discovery.recent.length > 0 && (
+                            <RecentlyViewed items={discovery.recent} onOpen={openDetails} onClear={discovery.clear} />
+                        )}
+                        <PostBanner onPress={() => router.push('/listProperty')} />
+                    </>
+                )}
                 contentContainerStyle={styles.content}
                 keyboardShouldPersistTaps="handled"
                 showsVerticalScrollIndicator={false}
@@ -392,6 +424,7 @@ const styles = StyleSheet.create({
     content: { paddingHorizontal: spacing.lg, paddingBottom: spacing.xl },
     block: { marginBottom: spacing.md },
     filters: { marginTop: spacing.lg },
+    browse: { marginBottom: spacing.sm },
     featuredScroll: { marginHorizontal: -spacing.lg },
     // Vertical padding keeps the card shadows from being clipped
     featuredRow: { paddingHorizontal: spacing.lg, paddingVertical: spacing.xs, gap: spacing.md },

@@ -11,6 +11,7 @@ import {
     Amenities, Description, DIVIDER, ListedBy, Location, Overview, present, SECONDARY, Skeleton, Summary, TEXT,
 } from '../../components/details/Sections';
 import { getAuthConfig } from '../../components/home/api';
+import { addRecent, removeRecent } from '../../components/home/recentlyViewed';
 import { MessageState } from '../../components/home/Sections';
 import { colors, spacing } from '../../components/home/theme';
 import { loadSaved, toggleSaved, useIsSaved } from '../../components/home/useSavedProperties';
@@ -137,9 +138,11 @@ const PropertyDetails = () => {
             const response = await axios.get(`${BASE_URL}/property/${id}`, config);
             if (!response.data?.data) throw new Error('Unexpected response');
             setResult({ id, property: response.data.data, error: null });
+            addRecent(response.data.data);
         } catch (error) {
             if (error.response?.status === 401) return logOut();
             console.warn('Property details failed:', error.response?.status ?? error.message);
+            if (error.response?.status === 404) removeRecent([id]);
             setResult({ id, property: null, error: error.response?.status === 404 ? 'missing' : 'failed' });
             return;
         }
